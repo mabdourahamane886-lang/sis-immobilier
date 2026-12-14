@@ -1,4 +1,5 @@
 import './sis-3d.css'
+import { enhanceProjects } from './sis-projets.js'
 
 const root = document.getElementById('app')
 const campaign = [
@@ -120,6 +121,7 @@ function enhance() {
   frame.className='container sis-hero-layout'
   hero.replaceChildren(frame)
   frame.append(copy,buildViewer(home,page))
+  enhanceProjects(root,path,box,model)
   if(home||path==='/services')root.append(gallery())
 }
 enhance()
