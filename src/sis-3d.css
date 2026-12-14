@@ -47,3 +47,15 @@
 .sis-scene-print figcaption{flex-wrap:wrap}
 @media(max-width:760px){.sis-scene-live figcaption{justify-content:flex-start;gap:14px;flex-wrap:wrap}.sis-controls{order:-1}}
 .sis-3d-hero .action-arrow,.header .action-arrow{font-size:0}.sis-3d-hero .action-arrow::before,.header .action-arrow::before{content:"";width:8px;height:8px;border-top:1.8px solid currentColor;border-right:1.8px solid currentColor;transform:translate(-1px,1px) rotate(0)}
+
+/* Surfaces sans traits décoratifs : conserver les repères des commandes. */
+.sis-3d-hero::after,.eyebrow::before{content:none}
+.sis-scene,.sis-scene figcaption,.sis-cover img,.sis-poster,
+.sis-gallery-card,.card,.niger-photo img,.two img,.contact,
+.section.soft,.footer,.footer .copy,.header,.tag,.notice,
+.niger-photo-credit,.header .nav,.header .nav a{border-color:transparent}
+.sis-poster-art{position:relative;overflow:hidden}
+.sis-poster-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.sis-box i{box-shadow:none}
+.sis-box.stone i:not(.roof),.sis-box.walnut :is(.front,.right){background-image:none}
+.sis-box.paving{--top:#dbcaab}
