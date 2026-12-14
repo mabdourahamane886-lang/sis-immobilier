@@ -1,0 +1,30 @@
+.sis-service-plans.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(13px,1.5vw,24px)}
+.sis-service-plans .card{overflow:hidden;padding:0 19px 16px;background:#fafbf7;box-shadow:0 10px 27px #143c2110}
+.sis-service-plans .card h3{font-size:17px;line-height:1.28}
+.sis-plan-art{margin:0 -19px 19px;aspect-ratio:2.12;display:grid;place-items:center;background:linear-gradient(140deg,#edf2e6,#f7f2e4);overflow:hidden}
+.sis-plan-art svg{display:block;width:100%;height:100%}
+.sis-journey{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,58px);margin-top:clamp(40px,6vw,80px);padding:clamp(18px,4vw,55px);border-radius:25px;background:#0c3024;color:#e8efdf}
+.sis-journey h2{color:#fff6e2;margin:12px 0;font-size:clamp(28px,4vw,52px)}
+.sis-journey p{margin:.4rem 0;color:#d2dfcf}
+.sis-kicker{font-size:11px;letter-spacing:.17em;color:#f1d390;font-weight:800}
+.sis-phase-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:20px 0}
+.sis-phase-list button{cursor:pointer;min-height:55px;border:0;border-radius:9px;background:#1f4e3b;color:#f8f6e9;padding:5px 4px;font-size:clamp(10px,1.5vw,13px);font-weight:700;line-height:1.25}
+.sis-phase-list button span{display:block;margin-bottom:3px;color:#eed79f}
+.sis-phase-list button[aria-pressed=true]{background:#f0d18b;color:#173526}
+.sis-phase-list button[aria-pressed=true] span{color:#364e34}
+.sis-phase-list button:focus-visible{outline:3px solid #f7dc9c;outline-offset:3px}
+.sis-phase-copy{min-height:4.7em;font-size:14px}
+.sis-phase-copy strong{color:#f2d48d}
+.sis-journey .btn{margin-top:13px;background:#f0d18b;color:#173526}
+.sis-journey .btn:hover{background:#ffe3a4;color:#173526}
+.sis-journey-visual{overflow:hidden;border-radius:19px;background:#09241b}
+.sis-journey-visual small{display:block;padding:11px;text-align:center;color:#c5d8cb;font-size:11px}
+.sis-property-model.sis-stage{padding:0;aspect-ratio:1.52;background:radial-gradient(ellipse at 50% 47%,#e3e8cf,#c7dbc7 58%,#afcbb9)}
+.sis-property-model .sis-world,.property .sis-property-model div{padding:0}
+.sis-property-model .sis-shadow{opacity:.48}
+.sis-box.soil{--color:#a38d63;--top:#c8b68a;--side:#877351}.sis-box.plot{--color:#b79f70;--top:#e7c992;--side:#9d8159}
+.sis-box.survey{--color:#d27f29;--top:#ffd790;--side:#a76221}
+.sis-box.concrete{--color:#c4bfac;--top:#e7dfcc;--side:#a39b83}
+@media(max-width:1000px){.sis-service-plans.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.sis-journey{grid-template-columns:minmax(0,1fr);gap:17px}.sis-journey-visual{grid-row:1}.sis-phase-copy{min-height:0}.sis-journey .btn{width:100%}}
+@media(max-width:420px){.sis-service-plans .card{padding-inline:13px}.sis-plan-art{margin-inline:-13px}.sis-service-plans .card h3{font-size:14px}.sis-service-plans .card p{font-size:13px}}
