@@ -198,4 +198,5 @@ pages['/biens'] += "<section class=\"section sis-gallery-section\"><div class=\"
 function render(){const path=location.pathname.replace(/\/$/,'')||'/';app.innerHTML=pages[path]||pages['/'];nav.querySelectorAll('a').forEach(a=>a.classList.toggle('active',a.getAttribute('href')===path));nav.classList.remove('open');const form=document.getElementById('contact-form');if(form)form.addEventListener('submit',e=>{e.preventDefault();const d=new FormData(form);const msg='Bonjour SIS. Nom : '+d.get('name')+'. Téléphone : '+d.get('phone')+'. Objet : '+d.get('subject')+'. Message : '+d.get('message');window.open('https://wa.me/22792040425?text='+encodeURIComponent(msg),'_blank','noopener,noreferrer');});}
 document.addEventListener('click',e=>{const a=e.target.closest('a');if(a&&a.origin===location.origin&&a.pathname in pages){e.preventDefault();history.pushState({},'',a.pathname);render();window.scrollTo(0,0)}});window.addEventListener('popstate',render);render();
 </script>
+<script type="module" src="/src/sis-3d.js"></script>
 </body></html>

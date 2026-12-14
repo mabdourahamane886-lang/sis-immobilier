@@ -1,0 +1,49 @@
+/* SIS: an architectural model with six real DOM faces per volume. */
+.sis-3d-hero.hero,.sis-3d-hero.page-hero{background:radial-gradient(ellipse at 77% 32%,#20513a 0,transparent 59%),linear-gradient(128deg,#061e16,#0d3427 70%,#14372a);min-height:0;padding:0;color:#f8f5e9}
+.sis-3d-hero::after{background:repeating-linear-gradient(90deg,#fff0 0 87px,#fff1 88px 89px),linear-gradient(0deg,#06181388,transparent);opacity:.44}
+.sis-hero-layout.container{width:min(1350px,calc(100% - 2 * var(--sis-gutter)));display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);align-items:center;gap:clamp(22px,4vw,70px);padding-block:clamp(38px,5.7vw,86px)}
+.sis-hero-layout .sis-hero-copy{width:auto;margin:0;padding:0;min-width:0}
+.sis-3d-hero h1{font-family:Georgia,serif;font-weight:400;font-size:clamp(42px,5.2vw,82px);letter-spacing:-.055em;line-height:1.01;margin:22px 0}
+.sis-3d-page h1{font-size:clamp(39px,4.9vw,66px)}.sis-3d-hero h1 em{color:#f2d083}
+.sis-3d-hero .sis-hero-copy p{font-size:clamp(15px,1.3vw,19px);max-width:48ch}
+.sis-scene{margin:0;min-width:0;border-radius:26px;border:1px solid #d7b86955;background:#0b2d22;overflow:hidden;box-shadow:0 28px 64px #03171075}
+.sis-stage{position:relative;isolation:isolate;overflow:hidden;aspect-ratio:1.34;container-type:inline-size;perspective:850px;background:radial-gradient(ellipse at 51% 45%,#357255,#173f30 42%,#0a2a20 79%)}
+.sis-orbit{position:absolute;inset:11%;border:1px solid #e9c77843;border-radius:50%}
+.sis-orbit::before,.sis-orbit::after{content:"";position:absolute;inset:9%;border:1px dashed #f7e1a834;border-radius:50%}.sis-orbit::after{inset:28%;border-style:solid}
+.sis-world{--turn:-38deg;--size:1;top:48%;left:50%;position:absolute;width:0;height:0;transform-style:preserve-3d;transform:scale(var(--size)) rotateX(-23deg) rotateY(var(--turn));transition:transform .55s cubic-bezier(.2,.7,.2,1)}
+.sis-shadow{width:425px;height:315px;position:absolute;left:-212px;top:-158px;transform:translateY(78px) rotateX(90deg);background:radial-gradient(ellipse,#041510a8,transparent 66%);border-radius:50%}
+.sis-box{position:absolute;left:0;top:0;width:0;height:0;transform-style:preserve-3d;transform:translate3d(var(--x),var(--y),var(--z));--color:#e5cba0;--top:#fbefcf;--side:#ba986d}
+.sis-box i{position:absolute;display:block;backface-visibility:hidden;background:var(--color);box-shadow:inset 0 0 0 .65px #2d2c131c}
+.sis-box :is(.front,.back){width:var(--w);height:var(--h);left:calc(var(--w) / -2);top:calc(var(--h) / -2)}
+.sis-box .front{transform:translateZ(calc(var(--d) / 2))}.sis-box .back{transform:rotateY(180deg) translateZ(calc(var(--d) / 2));filter:brightness(.78)}
+.sis-box :is(.left,.right){width:var(--d);height:var(--h);left:calc(var(--d) / -2);top:calc(var(--h) / -2);background:var(--side)}
+.sis-box .right{transform:rotateY(90deg) translateZ(calc(var(--w) / 2))}.sis-box .left{transform:rotateY(-90deg) translateZ(calc(var(--w) / 2));filter:brightness(.82)}
+.sis-box :is(.roof,.base){width:var(--w);height:var(--d);left:calc(var(--w) / -2);top:calc(var(--d) / -2);background:var(--top)}
+.sis-box .roof{transform:rotateX(90deg) translateZ(calc(var(--h) / 2))}.sis-box .base{transform:rotateX(-90deg) translateZ(calc(var(--h) / 2));filter:brightness(.56)}
+.sis-box.stone{--color:#a78256;--top:#d9b787;--side:#765c42}.sis-box.stone i:not(.roof){background-image:repeating-linear-gradient(90deg,transparent 0 11px,#442e2838 12px 13px),repeating-linear-gradient(0deg,transparent 0 4px,#53372b35 5px 6px)}
+.sis-box.lawn{--color:#59814a;--top:#8fa361;--side:#496c3b}.sis-box.paving{--color:#c4ad85;--top:repeating-linear-gradient(90deg,#d9c8a6 0 18px,#b59f7b 19px 20px);--side:#b49c77}
+.sis-box.trim{--color:#faf2df;--side:#b9af98;--top:#f4ead4}.sis-box.walnut{--color:#93613b;--side:#65432d;--top:#a3734c}
+.sis-box.walnut :is(.front,.right){background-image:repeating-linear-gradient(90deg,#fff0 0 5px,#30211165 6px 7px)}
+.sis-box.glass{--color:#385d5e;--side:#294a49;--top:#385a57}.sis-box.glass :is(.front,.back,.right,.left){border:2px solid #392d23;background-image:repeating-linear-gradient(90deg,#fff0 0 16px,#49382f 17px 19px),linear-gradient(142deg,#7da4a16e 20%,#3d545455 50%,#eec68192 68%,#7d583f)}
+.sis-box.rail{--color:transparent;--side:#d7bf86;--top:#e1c994}.sis-box.rail :is(.front,.back){border:1px solid #e1c994;background:repeating-linear-gradient(90deg,#e9d6a9 0 1px,transparent 1px 12px)}
+.sis-box.leaves{--color:#729853;--side:#3c6a3d;--top:#a5b96b}.sis-box.trunk{--color:#7a5738;--side:#5c3c25;--top:#937342}
+.sis-scene figcaption{display:flex;justify-content:space-between;gap:16px;align-items:center;padding:16px 20px;color:#f7efda;border-top:1px solid #e6ce8e38;font-size:14px}.sis-scene figcaption strong,.sis-scene figcaption small{display:block}.sis-scene figcaption small{color:#bdd0c3}.sis-scene figcaption span{display:block;color:#edcf87;letter-spacing:.14em;font-size:10px;font-weight:800}
+.sis-controls{display:flex;gap:6px;flex-shrink:0}.sis-controls button,.sis-lightbox button{background:#153e2e;color:#fbe5ad;border:1px solid #e3cc9366;border-radius:9px;width:44px;height:44px;cursor:pointer;font-size:21px}.sis-controls button:hover,.sis-lightbox button:hover{background:#286046}
+.sis-cover{height:clamp(210px,32vw,390px);background:radial-gradient(ellipse,#3d6f51,#071f17);padding:18px;perspective:650px}.sis-cover img{margin:auto;height:100%;width:auto;object-fit:contain;border-radius:12px;transform:rotateY(-9deg) rotateX(3deg);box-shadow:18px 18px 35px #03140eaa;border:1px solid #e9cd8b6b}
+.sis-campaign{background:#f4f6ef!important}.sis-campaign-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px;margin-top:28px;perspective:1000px}
+.sis-poster{cursor:zoom-in;text-align:left;min-width:0;padding:0;overflow:hidden;color:#173425;background:#fff;border:1px solid #d9e4d6;border-radius:15px;box-shadow:0 13px 24px #14322618;transition:transform .25s,box-shadow .25s}
+.sis-poster-art{display:grid;place-items:center;aspect-ratio:4/5;background:linear-gradient(135deg,#e3eee2,#f8f3e5)}.sis-poster img{width:100%;height:100%;max-height:100%;min-height:0;object-fit:contain}.sis-poster-label{padding:13px;display:flex;gap:8px;align-items:center;justify-content:space-between}.sis-poster-label small{display:block;letter-spacing:.15em;color:#77621e;font-size:10px}.sis-poster-label strong{font-size:14px}
+.sis-lightbox{max-width:min(700px,95vw);max-height:92dvh;padding:12px;color:#fff;border:1px solid #c19d52;border-radius:14px;background:#102c23}.sis-lightbox::backdrop{background:#03140cdd}.sis-lightbox form{display:flex;justify-content:flex-end;margin:0 0 8px}.sis-lightbox img{max-height:73dvh;margin:auto;object-fit:contain}.sis-lightbox p{margin:8px 0 0;text-align:center}
+.sis-3d-hero button:focus-visible,.sis-campaign button:focus-visible{outline:3px solid #db9d23;outline-offset:3px}
+@media(hover:hover){.sis-poster:hover{transform:translateZ(30px) rotateY(-3deg);box-shadow:0 20px 36px #14322630}}
+@container (max-width:520px){.sis-world{--size:.86}}
+@container (max-width:420px){.sis-world{--size:.71}}
+@container (max-width:345px){.sis-world{--size:.61}}
+@container (max-width:290px){.sis-world{--size:.52}}
+@media(max-width:970px){.sis-campaign-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.sis-hero-layout.container{grid-template-columns:minmax(0,1fr);gap:24px}.sis-3d-hero h1{font-size:clamp(40px,9vw,64px)}.sis-scene{border-radius:18px}.sis-scene figcaption{padding:12px;gap:7px}.sis-scene figcaption small{font-size:10px}.sis-campaign-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.sis-cover{height:265px}.sis-3d-hero .hero-actions .btn{flex-basis:auto;max-width:none}}
+@media(prefers-reduced-motion:reduce){.sis-world,.sis-poster{transition:none}}
+.sis-view-toggle{min-height:44px;padding:5px 12px;flex-shrink:0;background:#153e2e;color:#ffe7ab;border:1px solid #e3cc937e;border-radius:9px;font-size:12px;cursor:pointer}.sis-view-toggle:hover{background:#286046}.sis-scene-live>.sis-view-toggle{margin:0 0 13px 20px}
+.sis-scene-print figcaption{flex-wrap:wrap}
+@media(max-width:760px){.sis-scene-live figcaption{justify-content:flex-start;gap:14px;flex-wrap:wrap}.sis-controls{order:-1}}
+.sis-3d-hero .action-arrow,.header .action-arrow{font-size:0}.sis-3d-hero .action-arrow::before,.header .action-arrow::before{content:"";width:8px;height:8px;border-top:1.8px solid currentColor;border-right:1.8px solid currentColor;transform:translate(-1px,1px) rotate(0)}
