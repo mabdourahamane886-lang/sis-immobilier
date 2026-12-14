@@ -8,7 +8,7 @@ const campaign = [
   ['Choisir son lieu de vie', 'Affiche SIS : maquette d’une maison de plain-pied avec jardin.'],
   ['Les métiers du chantier', 'Affiche SIS : portrait d’une professionnelle en tenue de chantier.'],
 ]
-const image = n => '/assets/sis/campagne-' + n + '.webp'
+const image = n => n === 2 ? '/assets/sis/visuel-02.jpg' : '/assets/sis/campagne-' + n + '.webp'
 const headings = {
   '/': ['01', 'SIS IMMOBILIER · NIAMEY', 'Maquette résidentielle'],
   '/a-propos': ['02', 'LA SOCIÉTÉ SIS', 'L’accompagnement SIS'],
@@ -67,7 +67,7 @@ function buildViewer(home, page) {
     })
     return figure
   }
-  figure.innerHTML='<div class="sis-stage" aria-hidden="true"><div class="sis-orbit"></div><div class="sis-world"><div class="sis-shadow"></div>'+model()+'</div></div>'+
+  figure.innerHTML='<div class="sis-stage" aria-hidden="true"><div class="sis-world"><div class="sis-shadow"></div>'+model()+'</div></div>'+
     '<figcaption><div><span>01 / MAQUETTE 3D</span><strong>Villa sahélienne</strong><small>Illustration · bien non commercialisé</small></div>'+
     '<div class="sis-controls" role="group" aria-label="Commandes de rotation"><button type="button" data-turn="-1" aria-label="Tourner à gauche">↶</button><button type="button" data-turn="0" aria-label="Réinitialiser l’orientation">⌂</button><button type="button" data-turn="1" aria-label="Tourner à droite">↷</button></div></figcaption>'
   let angle=-38
@@ -86,7 +86,7 @@ function gallery() {
   const section=document.createElement('section')
   section.className='section sis-campaign'
   section.id='campagne-sis'
-  section.innerHTML='<div class="container"><span class="eyebrow">LA SOCIÉTÉ EN IMAGES</span><h2>Les visuels de la SIS</h2><p class="lead">Cinq affiches pour découvrir nos services et notre approche. Les maquettes illustrent nos métiers, elles ne sont pas des annonces immobilières.</p><div class="sis-campaign-grid">'+campaign.map(([title,alt],i)=>'<button class="sis-poster" type="button" data-poster="'+i+'"><span class="sis-poster-art"><img src="'+image(i+1)+'" alt="'+alt+'" loading="lazy" decoding="async"></span><span class="sis-poster-label"><span><small>VISUEL 0'+(i+1)+'</small><strong>'+title+'</strong></span><span aria-hidden="true">↗</span></span></button>').join('')+'</div></div>'
+  section.innerHTML='<div class="container"><span class="eyebrow">LA SOCIÉTÉ EN IMAGES</span><h2>Les visuels de la SIS</h2><p class="lead">Cinq affiches pour découvrir nos services et notre approche. Les maquettes illustrent nos métiers, elles ne sont pas des annonces immobilières.</p><div class="sis-campaign-grid">'+campaign.map(([title,alt],i)=>'<button class="sis-poster" type="button" data-poster="'+i+'"><span class="sis-poster-art"><img src="'+image(i+1)+'" alt="'+alt+'" '+(i===1?'loading="eager"':'loading="lazy"')+' decoding="async"></span><span class="sis-poster-label"><span><small>VISUEL 0'+(i+1)+'</small><strong>'+title+'</strong></span><span aria-hidden="true">↗</span></span></button>').join('')+'</div></div>'
   const dialog=document.createElement('dialog')
   dialog.className='sis-lightbox'
   dialog.setAttribute('aria-label','Affiche SIS agrandie')
