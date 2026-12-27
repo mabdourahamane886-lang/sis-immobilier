@@ -146,33 +146,84 @@ export function monterChantier(section) {
   }
   const reveiller = () => { boucle ||= requestAnimationFrame(image) }
 
-  // Lecture automatique : fait défiler la page jusqu'à la villa terminée.
-  let lecture = 0
+  // Lecture automatique : démarre seule, s'efface quand le visiteur défile, puis reprend.
+  const DUREE = 42000
+  const REPRISE = 2500
+  let lecture = 0, reprise = 0, dernierGeste = -Infinity, pauseVoulue = reduit.matches
+  const bornesPage = () => {
+    const haut = section.offsetTop
+    return [haut, haut + section.offsetHeight - scene.offsetHeight]
+  }
   function arreter() {
     cancelAnimationFrame(lecture)
     lecture = 0
     bouton.textContent = '▶ Voir le chantier'
   }
-  bouton.addEventListener('click', () => {
-    if (lecture) return arreter()
-    const haut = section.offsetTop
-    const fin = haut + section.offsetHeight - scene.offsetHeight
+  function lire() {
+    clearTimeout(reprise)
+    if (lecture) return
+    const [haut, fin] = bornesPage()
     let y = scrollY >= fin - 4 ? haut : scrollY
-    const vitesse = (fin - haut) / 26000
-    let avant = performance.now()
+    let avant = performance.now(), pose = null
     bouton.textContent = '❚❚ Pause'
     const pas = t => {
-      y += vitesse * Math.min(50, t - avant)
+      // La page a bougé sans nous (barre de défilement, lien, menu) : on rend la main.
+      if (pose !== null && Math.abs(scrollY - pose) > 60) return ceder()
+      const [, fin] = bornesPage()
+      y += ((fin - haut) / DUREE) * Math.min(50, t - avant)
       avant = t
       scrollTo({ top: Math.min(y, fin), behavior: 'instant' })
+      pose = scrollY
       if (y < fin) lecture = requestAnimationFrame(pas)
       else arreter()
     }
     lecture = requestAnimationFrame(pas)
-  })
-  for (const ev of ['wheel', 'touchmove', 'keydown']) {
-    addEventListener(ev, e => { if (lecture && e.target !== bouton) arreter() }, { passive: true })
   }
+  /** Lecture sans clic : seulement si le chantier est à l'écran et n'est pas terminé. */
+  function lireSeul() {
+    const [haut, fin] = bornesPage()
+    if (pauseVoulue || lecture || document.querySelector('dialog[open]')) return
+    if (scrollY >= haut - 4 && scrollY < fin - 4) lire()
+  }
+  function ceder() {
+    dernierGeste = performance.now()
+    arreter()
+    clearTimeout(reprise)
+    reprise = setTimeout(lireSeul, REPRISE)
+  }
+  bouton.addEventListener('click', () => {
+    pauseVoulue = Boolean(lecture)
+    if (lecture) arreter()
+    else lire()
+  })
+  for (const ev of ['wheel', 'touchstart', 'touchmove', 'scroll']) {
+    addEventListener(ev, e => {
+      if (e.target === bouton || (ev === 'scroll' && lecture)) return
+      ceder()
+    }, { passive: true })
+  }
+  // Un lien interne (mini-plan) doit pouvoir faire défiler la page sans être contrarié.
+  addEventListener('click', e => { if (e.target.closest('a[href*="#"]')) ceder() }, true)
+  // Au clavier, on ne reprend pas : la page ne doit pas bouger sous le focus.
+  addEventListener('keydown', e => {
+    if (e.target === bouton) return
+    pauseVoulue = true
+    clearTimeout(reprise)
+    if (lecture) arreter()
+  })
+  document.getElementById('ouvre-menu').addEventListener('click', arreter)
+  document.getElementById('menu').addEventListener('close', ceder)
+
+  // Premier départ dès que la séquence est assez chargée pour être fluide.
+  const debut = performance.now()
+  const guet = setInterval(() => {
+    const prets = seq.images.filter(Boolean).length
+    if (performance.now() - dernierGeste < 600) return
+    if (prets < 25 && !(prets >= 7 && performance.now() - debut > 8000)) return
+    clearInterval(guet)
+    // Arrivée par un lien vers une autre section : on laisse la page y aller.
+    if (!location.hash || location.hash === '#chantier') lireSeul()
+  }, 200)
 
   addEventListener('scroll', reveiller, { passive: true })
   new ResizeObserver(dimensionner).observe(scene)

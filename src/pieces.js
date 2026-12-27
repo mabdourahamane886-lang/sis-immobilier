@@ -35,19 +35,46 @@ function monterPiece(piece, surChoix) {
     return `${piece.dataset.objet} (${detail})`
   }
 
+  function choisir(liste) {
+    for (const b of liste) {
+      const g = b.dataset.groupe
+      boutons.filter(x => x.dataset.groupe === g).forEach(x => x.setAttribute('aria-pressed', String(x === b)))
+      etat[g] = lire(b)
+    }
+    afficher()
+  }
+  function ouvrirOnglet(nom) {
+    piece.querySelectorAll('[data-onglet]').forEach(o => o.setAttribute('aria-pressed', String(o.dataset.onglet === nom)))
+    piece.querySelectorAll('[data-panneau]').forEach(p => { p.hidden = p.dataset.panneau !== nom })
+  }
+
+  // Défilé automatique des variantes, jusqu'à ce que le visiteur touche aux réglages.
+  const groupes = Object.keys(etat).map(g => boutons.filter(b => b.dataset.groupe === g))
+  const variantes = groupes.reduce((acc, g) => g.flatMap(b => acc.map(v => [...v, b])), [[]])
+  let rang = 0, minuterie = 0, main = matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData
+  const suivante = () => {
+    if (document.hidden || document.querySelector('dialog[open]')) return
+    rang = (rang + 1) % variantes.length
+    const change = variantes[rang].filter(b => b.getAttribute('aria-pressed') !== 'true')
+    choisir(change)
+    lien()
+    const panneau = change.at(-1)?.closest('[data-panneau]')
+    if (panneau) ouvrirOnglet(panneau.dataset.panneau)
+  }
+  const prendreLaMain = () => { main = true; clearInterval(minuterie) }
+  const reglages = piece.querySelector('.reglages')
+  for (const ev of ['pointerenter', 'pointerdown', 'focusin']) reglages.addEventListener(ev, prendreLaMain)
+  new IntersectionObserver(([e]) => {
+    clearInterval(minuterie)
+    if (e.isIntersecting && !main) minuterie = setInterval(suivante, 3000)
+  }, { threshold: 0.6 }).observe(piece)
+
   piece.addEventListener('click', e => {
     const onglet = e.target.closest('[data-onglet]')
-    if (onglet) {
-      piece.querySelectorAll('[data-onglet]').forEach(o => o.setAttribute('aria-pressed', String(o === onglet)))
-      piece.querySelectorAll('[data-panneau]').forEach(p => { p.hidden = p.dataset.panneau !== onglet.dataset.onglet })
-      return
-    }
+    if (onglet) return ouvrirOnglet(onglet.dataset.onglet)
     const b = e.target.closest('[data-groupe]')
     if (!b || b.getAttribute('aria-pressed') === 'true') return
-    const g = b.dataset.groupe
-    boutons.filter(x => x.dataset.groupe === g).forEach(x => x.setAttribute('aria-pressed', String(x === b)))
-    etat[g] = lire(b)
-    afficher()
+    choisir([b])
     choisis.set(piece.id, lien())
     surChoix()
   })

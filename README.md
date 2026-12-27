@@ -17,7 +17,7 @@ npm run dev
 
 - `index.html`, `a-propos.html`, `services.html`, `biens.html`, `contact.html` : une page HTML par adresse.
 - `gabarits/` : en-tête, menu, pied de page et appel final, insérés par `vite.config.js`.
-- `src/chantier.js` : séquence pilotée par le défilement. `src/pieces.js` : pièces configurables.
+- `src/chantier.js` : séquence du chantier. Elle se joue seule, cède au défilement du visiteur puis reprend. `src/pieces.js` : pièces configurables, qui défilent seules jusqu'au premier choix.
 - `public/rendus/` : images générées. `paysage/` et `portrait/` contiennent la séquence du chantier.
 - `rendu/` : scènes Blender qui fabriquent ces images.
 - `backend/` : API Express de base, non utilisée par le site.
