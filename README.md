@@ -1,60 +1,44 @@
 # SIS — Société Immobilière Sahélienne
 
-Site vitrine professionnel en React, Vite et Node.js, avec une identité visuelle vert profond et or.
+Site vitrine de SIS (Niamey, Niger). La page d'accueil raconte la construction d'une villa au fil du défilement, puis laisse le visiteur personnaliser la cuisine, la salle de bain et la cour avant de demander un devis sur WhatsApp.
 
-## Pages
-- Accueil
-- À propos
-- Services
-- Nos biens
-- Contact
+## Démarrer
 
-## Technologies
-- React 18, Vite et React Router
-- CSS responsive sans framework lourd
-- Node.js et Express pour les routes API de base
-
-## Démarrage local
-Prérequis : Node.js 20 ou supérieur.
+Node.js 20 ou supérieur.
 
 ```bash
 npm install
 npm run dev
 ```
 
-Pour démarrer l'API dans un second terminal :
+`npm run build` produit le site statique dans `dist` (déployé par Vercel).
+
+## Organisation
+
+- `index.html`, `a-propos.html`, `services.html`, `biens.html`, `contact.html` : une page HTML par adresse.
+- `gabarits/` : en-tête, menu, pied de page et appel final, insérés par `vite.config.js`.
+- `src/chantier.js` : séquence pilotée par le défilement. `src/pieces.js` : pièces configurables.
+- `public/rendus/` : images générées. `paysage/` et `portrait/` contiennent la séquence du chantier.
+- `rendu/` : scènes Blender qui fabriquent ces images.
+- `backend/` : API Express de base, non utilisée par le site.
+
+## Refaire les images
+
+Python 3.13 et le paquet `bpy` (Blender 5.3) suffisent. Compter environ 25 s par image sur 4 cœurs.
 
 ```bash
-cd backend
-npm install
-npm run dev
+pip install bpy==5.3.1 pillow
+python rendu/plan.py sortie/fixes paysage 64 1600
+python rendu/plan.py sortie/fixes portrait 32 900
+python rendu/rendre_chantier.py sortie/seqL paysage 97 20 1280
+python rendu/rendre_chantier.py sortie/seqP portrait 73 20 648
+python rendu/interieurs.py sortie/fixes cuisine 48 1600
+python rendu/interieurs.py sortie/fixes cuisine 32 720 - portrait
+python rendu/convertir.py sortie
 ```
 
-API : `http://localhost:4000/api/health`
+Les deux commandes `interieurs.py` sont à refaire avec `bain` et `cour`. Les rendus interrompus reprennent où ils se sont arrêtés. Si le nombre d'images ou le calendrier de `Villa.etat()` change, ajuster `SEQUENCES` et `BORNES` dans `src/chantier.js`.
 
-## Images
-Les photographies sont chargées depuis Unsplash via des URL distantes. Elles sont illustratives et ne représentent pas nécessairement des biens appartenant à SIS. Remplacez-les par des photos réelles et autorisées avant publication commerciale.
+## Contenu
 
-## Informations à compléter avant mise en ligne
-- Logo officiel SIS
-- Téléphone et WhatsApp officiels
-- Adresse exacte et e-mail
-- Présentation institutionnelle validée
-- Photos réelles des terrains, logements et réalisations
-- Détails vérifiés des biens : localisation, superficie, prix et disponibilité
-
-## Déploiement
-Le frontend peut être déployé sur Vercel avec `npm run build` et le dossier de sortie `dist`. L'API Express doit être déployée séparément sur un hébergeur Node.js ou adaptée aux fonctions serverless. Ne placez aucune clé secrète dans le code source.
-
-
-## Améliorations visuelles et transparence
-
-- Les visuels du centre-ville de Niamey et du Pont Kennedy sont des photographies documentées de Wikimedia Commons, utilisées avec attribution.
-- Les visuels immobiliers génériques restent des illustrations : ils ne représentent pas des biens SIS et ne doivent pas être interprétés comme des annonces disponibles.
-- Avant publication d'une annonce, renseigner les photos réelles autorisées, la localisation, la superficie, le prix, le statut de disponibilité et les justificatifs vérifiés.
-- La page « Nos biens » rappelle les vérifications documentaires et foncières à effectuer avant tout paiement.
-- Les métadonnées Open Graph, le titre, la description, la balise canonique et les données structurées locales ont été renforcés.
-
-## Fonctionnalités à finaliser avant une gestion complète
-
-L'espace d'administration sécurisé (authentification, rôles, stockage des photos et gestion persistante des annonces) n'est pas activé dans cette version. Il doit être relié à une base de données et à un système d'authentification sécurisé avant de recevoir des identifiants ou des données de clients. Les annonces réelles doivent être ajoutées uniquement après validation par SIS.
+Toutes les images sont des illustrations de synthèse, pas des annonces. Une annonce réelle ne doit être ajoutée qu'après validation par SIS (photos autorisées, localisation, superficie, prix, disponibilité, justificatifs).

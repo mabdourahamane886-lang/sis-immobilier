@@ -1,0 +1,38 @@
+"""PNG Cycles -> WebP étalonnés pour le site. python convertir.py <dossier des rendus>"""
+import glob, os, sys
+import numpy as np
+from PIL import Image
+
+src = sys.argv[1]
+dst = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'public', 'rendus')
+
+
+def etalonner(f, chaud=1.0):
+    a = np.asarray(Image.open(f).convert('RGB')).astype(np.float32) / 255
+    a = a * (1 + chaud * np.array([.045, .008, -.07], np.float32))
+    y = a.mean(2, keepdims=True)
+    a = y + (a - y) * 1.14
+    a = a + .10 * (a - .5) * (1 - np.abs(2 * a - 1).clip(0, 1))
+    return Image.fromarray((a.clip(0, 1) * 255 + .5).astype(np.uint8))
+
+
+def ecrire(im, nom, q):
+    os.makedirs(os.path.dirname(os.path.join(dst, nom)), exist_ok=True)
+    im.save(os.path.join(dst, nom), quality=q, method=6)
+
+
+for dossier, nom in (('seqL', 'paysage'), ('seqP', 'portrait')):
+    for f in sorted(glob.glob('%s/%s/*.png' % (src, dossier))):
+        ecrire(etalonner(f), '%s/%s.webp' % (nom, os.path.basename(f)[:-4]), 66)
+for f in glob.glob('%s/fixes/*.png' % src):
+    n = os.path.basename(f)[:-4]
+    ecrire(etalonner(f, 0 if n.startswith('plan') else .7), n + '.webp', 78)
+for nom, i in dict(terrain=3, fondations=17, murs=25, charpente=47, facade=89, finale=96).items():
+    f = '%s/seqL/%03d.png' % (src, i)
+    if os.path.exists(f):
+        ecrire(etalonner(f), 'etape-%s.webp' % nom, 80)
+        if nom == 'finale':
+            im = etalonner(f)
+            h = round(im.width * 630 / 1200)
+            t = (im.height - h) // 2
+            im.crop((0, t, im.width, t + h)).resize((1200, 630)).save(os.path.join(dst, 'partage.jpg'), quality=84)
