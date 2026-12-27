@@ -1,11 +1,11 @@
-"""Ajoute 3 images calculées entre deux rendus (compensation de mouvement ffmpeg).
-python fluidifier.py <dossier des rendus> <dossier de sortie> <début> <fin>"""
+"""Ajoute K-1 images calculées entre deux rendus (compensation de mouvement ffmpeg).
+python fluidifier.py <dossier des rendus> <dossier de sortie> <début> <fin> [K=2]"""
 import os, shutil, subprocess, sys, tempfile
 import numpy as np
 from PIL import Image
 
 src, dst, a, b = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
-K = 4
+K = int(sys.argv[5]) if len(sys.argv) > 5 else 2
 os.makedirs(dst, exist_ok=True)
 n = len([f for f in os.listdir(src) if f.endswith('.png')])
 b = min(b, n - 1)

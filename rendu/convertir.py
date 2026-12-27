@@ -24,7 +24,12 @@ def ecrire(im, nom, q):
 
 def sequence(t):
     f, nom, ext, q = t
-    im, cible = etalonner(f), os.path.join(dst, nom, os.path.basename(f)[:-4] + ext)
+    n = int(os.path.basename(f)[:-4])
+    if ext == '.webp':              # version allégée : un rendu sur deux
+        if n % 2:
+            return
+        n //= 2
+    im, cible = etalonner(f), os.path.join(dst, nom, '%03d%s' % (n, ext))
     im.save(cible, quality=q, **({'speed': 5} if ext == '.avif' else {'method': 6}))
 
 
@@ -42,7 +47,7 @@ if __name__ == '__main__':
     with ProcessPoolExecutor(3) as ex:
         list(ex.map(sequence, taches))
         list(ex.map(fixe, sorted(glob.glob('%s/fixes/*.png' % src))))
-    for nom, i in dict(terrain=3, fondations=17, murs=25, charpente=47, facade=89, finale=96).items():
+    for nom, i in dict(terrain=6, fondations=34, murs=50, charpente=94, facade=178, finale=192).items():
         f = '%s/seqL/%03d.png' % (src, i)
         if os.path.exists(f):
             ecrire(etalonner(f), 'etape-%s.webp' % nom, 80)

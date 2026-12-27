@@ -5,10 +5,10 @@ const SEQUENCES = {
   paysage: { dossier: '/rendus/paysage', n: 385 },
   portrait: { dossier: '/rendus/portrait', n: 289 },
 }
-// Une image sur 4 est un vrai rendu ; les autres sont calculées entre deux (rendu/fluidifier.py).
-// Sans AVIF, en économie de données ou en connexion lente, on se contente des vrais rendus.
+// Sans AVIF, en économie de données ou en connexion lente, on ne charge qu'une image sur 4.
 const ALLEGE = 4
-const RENDU = 4                 // une image sur RENDU est un vrai rendu, parfaitement net
+const VERSION = 2               // à augmenter quand les images changent : elles restent 30 jours en cache
+const RENDU = 2                 // une image sur 2 est un vrai rendu, net ; l'autre est calculée (rendu/fluidifier.py)
 const AVIF = 'data:image/avif;base64,AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUIAAADrbWV0YQAAAAAAAAAhaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAAAAAAAOcGl0bQAAAAAAAQAAAB5pbG9jAAAAAEQAAAEAAQAAAAEAAAETAAAAIQAAAChpaW5mAAAAAAABAAAAGmluZmUCAAAAAAEAAGF2MDFDb2xvcgAAAABqaXBycAAAAEtpcGNvAAAAFGlzcGUAAAAAAAAAAgAAAAIAAAAQcGl4aQAAAAADCAgIAAAADGF2MUOBAAwAAAAAE2NvbHJuY2x4AAEADQAGgAAAABdpcG1hAAAAAAAAAAEAAQQBAoMEAAAAKW1kYXQSAAoIGAA2iAhoNCAyExxHh4Xd0000wsAAAJA1jjx+h5A='
 const avif = new Promise(r => {
   const i = new Image()
@@ -34,7 +34,7 @@ class Sequence {
     this.n = n
     this.images = Array(n)
     this.prets = 0
-    this.source = (i, ext) => `${dossier}/${String(ext === 'avif' ? i : i / ALLEGE).padStart(3, '0')}.${ext}`
+    this.source = (i, ext) => `${dossier}/${String(ext === 'avif' ? i : i / ALLEGE).padStart(3, '0')}.${ext}?v=${VERSION}`
     this.surImage = surImage
     // Du plus grossier au plus fin : le site est utilisable avant la fin du chargement.
     const vus = new Set()

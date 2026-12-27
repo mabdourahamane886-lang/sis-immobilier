@@ -31,12 +31,12 @@ Python 3.13 et le paquet `bpy` (Blender 5.3) suffisent, plus `ffmpeg` pour compl
 pip install bpy==5.3.1 pillow
 python rendu/plan.py sortie/fixes paysage 64 1600
 python rendu/plan.py sortie/fixes portrait 32 900
-python rendu/rendre_chantier.py sortie/seqL paysage 97 20 1280
-python rendu/rendre_chantier.py sortie/seqP portrait 73 20 648
+python rendu/rendre_chantier.py sortie/seqL paysage 193 20 1280
+python rendu/rendre_chantier.py sortie/seqP portrait 145 20 648
 python rendu/interieurs.py sortie/fixes cuisine 48 1600
 python rendu/interieurs.py sortie/fixes cuisine 32 720 - portrait
-python rendu/fluidifier.py sortie/seqL sortie/fluL 0 96
-python rendu/fluidifier.py sortie/seqP sortie/fluP 0 72
+python rendu/fluidifier.py sortie/seqL sortie/fluL 0 192
+python rendu/fluidifier.py sortie/seqP sortie/fluP 0 144
 python rendu/convertir.py sortie
 ```
 
