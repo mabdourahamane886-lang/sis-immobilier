@@ -153,7 +153,6 @@ form p{font-size:15px;color:var(--gris)}
 .pied a{text-decoration:none;display:inline-block;padding:5px 0;overflow-wrap:anywhere}
 .pied a:hover{color:var(--or)}
 .pied address{font-style:normal}
-.pied-note{margin-top:48px;padding-top:20px;border-top:1px solid #ffffff2b;font-size:14px;color:#c3d0c7}
 
 @media(max-width:860px){
   .tel{display:none}
