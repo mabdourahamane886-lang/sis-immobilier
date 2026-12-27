@@ -30,7 +30,7 @@ function monterPiece(piece, surChoix) {
     setTimeout(fini, 900)
   }
   function lien() {
-    const detail = Object.values(etat).map(e => e.nom.toLowerCase()).join(', ')
+    const detail = Object.values(etat).map(e => e.nom).join(', ')
     piece.querySelector('[data-devis]').href = lienWhatsApp(`Bonjour SIS, je souhaite un devis pour ${piece.dataset.objet} : ${detail}.`)
     return `${piece.dataset.objet} (${detail})`
   }
