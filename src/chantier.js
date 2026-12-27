@@ -8,6 +8,7 @@ const SEQUENCES = {
 // Une image sur 4 est un vrai rendu ; les autres sont calculées entre deux (rendu/fluidifier.py).
 // Sans AVIF, en économie de données ou en connexion lente, on se contente des vrais rendus.
 const ALLEGE = 4
+const RENDU = 4                 // une image sur RENDU est un vrai rendu, parfaitement net
 const AVIF = 'data:image/avif;base64,AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUIAAADrbWV0YQAAAAAAAAAhaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAAAAAAAOcGl0bQAAAAAAAQAAAB5pbG9jAAAAAEQAAAEAAQAAAAEAAAETAAAAIQAAAChpaW5mAAAAAAABAAAAGmluZmUCAAAAAAEAAGF2MDFDb2xvcgAAAABqaXBycAAAAEtpcGNvAAAAFGlzcGUAAAAAAAAAAgAAAAIAAAAQcGl4aQAAAAADCAgIAAAADGF2MUOBAAwAAAAAE2NvbHJuY2x4AAEADQAGgAAAABdpcG1hAAAAAAAAAAEAAQQBAoMEAAAAKW1kYXQSAAoIGAA2iAhoNCAyExxHh4Xd0000wsAAAJA1jjx+h5A='
 const avif = new Promise(r => {
   const i = new Image()
@@ -111,9 +112,9 @@ export function monterChantier(section) {
   function dessiner() {
     const p = rampe(courant, FIN_PLAN, 1)
     const x = p * (seq.n - 1)
-    // En mouvement on fond deux images voisines ; à l'arrêt on affiche une image nette.
+    // En mouvement on fond deux images voisines ; à l'arrêt on affiche un vrai rendu, net.
     const bouge = Math.abs(cible - courant) > 0.0004
-    let i = bouge ? Math.floor(x) : Math.round(x)
+    let i = bouge ? Math.floor(x) : Math.round(x / RENDU) * RENDU
     // Séquence incomplète : on part de la dernière image disponible avant i.
     for (let d = 1; bouge && d < ALLEGE && !seq.images[i]; d++) if (seq.images[Math.floor(x) - d]) i = Math.floor(x) - d
     const a = seq.proche(i)
