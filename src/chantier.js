@@ -2,9 +2,19 @@
 const FIN_PLAN = 0.085          // part du défilement consacrée au plan
 const FONDU = 0.03
 const SEQUENCES = {
-  paysage: { dossier: '/rendus/paysage', n: 97 },
-  portrait: { dossier: '/rendus/portrait', n: 73 },
+  paysage: { dossier: '/rendus/paysage', n: 385 },
+  portrait: { dossier: '/rendus/portrait', n: 289 },
 }
+// Une image sur 4 est un vrai rendu ; les autres sont calculées entre deux (rendu/fluidifier.py).
+// Sans AVIF, en économie de données ou en connexion lente, on se contente des vrais rendus.
+const ALLEGE = 4
+const AVIF = 'data:image/avif;base64,AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUIAAADrbWV0YQAAAAAAAAAhaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAAAAAAAOcGl0bQAAAAAAAQAAAB5pbG9jAAAAAEQAAAEAAQAAAAEAAAETAAAAIQAAAChpaW5mAAAAAAABAAAAGmluZmUCAAAAAAEAAGF2MDFDb2xvcgAAAABqaXBycAAAAEtpcGNvAAAAFGlzcGUAAAAAAAAAAgAAAAIAAAAQcGl4aQAAAAADCAgIAAAADGF2MUOBAAwAAAAAE2NvbHJuY2x4AAEADQAGgAAAABdpcG1hAAAAAAAAAAEAAQQBAoMEAAAAKW1kYXQSAAoIGAA2iAhoNCAyExxHh4Xd0000wsAAAJA1jjx+h5A='
+const avif = new Promise(r => {
+  const i = new Image()
+  i.onload = () => r(i.width > 0)
+  i.onerror = () => r(false)
+  i.src = AVIF
+})
 // Bornes des étapes 2 à 11 sur la séquence ; elles suivent Villa.etat() dans rendu/villa.py.
 const BORNES = [0, 0.1, 0.185, 0.32, 0.415, 0.505, 0.585, 0.705, 0.815, 0.935, 1.05]
 
@@ -22,26 +32,30 @@ class Sequence {
   constructor({ dossier, n }, surImage) {
     this.n = n
     this.images = Array(n)
-    this.source = i => `${dossier}/${String(i).padStart(3, '0')}.webp`
+    this.prets = 0
+    this.source = (i, ext) => `${dossier}/${String(ext === 'avif' ? i : i / ALLEGE).padStart(3, '0')}.${ext}`
     this.surImage = surImage
     // Du plus grossier au plus fin : le site est utilisable avant la fin du chargement.
     const vus = new Set()
     this.file = []
-    const pasMin = navigator.connection?.saveData ? 4 : 1
-    for (let pas = 16; pas >= pasMin; pas /= 2) {
+    const lent = navigator.connection?.saveData || /2g|3g/.test(navigator.connection?.effectiveType)
+    const pasMin = lent ? ALLEGE : 1
+    for (let pas = 32; pas >= pasMin; pas /= 2) {
       for (let i = 0; i < n; i += pas) if (!vus.has(i)) { vus.add(i); this.file.push(i) }
       if (!vus.has(n - 1)) { vus.add(n - 1); this.file.push(n - 1) }
     }
   }
 
-  charger(paralleles = 6) {
+  async charger(paralleles = 6) {
+    const ext = await avif ? 'avif' : 'webp'
+    if (ext === 'webp') this.file = this.file.filter(i => i % ALLEGE === 0)
     const suivante = () => {
       if (this.arret || !this.file.length) return
       const i = this.file.shift()
       const img = new Image()
-      img.onload = () => { this.images[i] = img; this.surImage(i); suivante() }
+      img.onload = () => { this.images[i] = img; this.prets++; this.surImage(i); suivante() }
       img.onerror = suivante
-      img.src = this.source(i)
+      img.src = this.source(i, ext)
     }
     for (let k = 0; k < paralleles; k++) suivante()
   }
@@ -62,7 +76,6 @@ export function monterChantier(section) {
   const legendes = [...section.querySelectorAll('.legende')]
   const tour = section.querySelector('.tour span')
   const arc = section.querySelector('.arc')
-  const bouton = section.querySelector('#lecture')
   let seq, format, courant = 0, cible = 0, boucle = 0, dernier = 0
 
   const lireCible = () => {
@@ -100,12 +113,16 @@ export function monterChantier(section) {
     const x = p * (seq.n - 1)
     // En mouvement on fond deux images voisines ; à l'arrêt on affiche une image nette.
     const bouge = Math.abs(cible - courant) > 0.0004
-    const i = bouge ? Math.floor(x) : Math.round(x)
+    let i = bouge ? Math.floor(x) : Math.round(x)
+    // Séquence incomplète : on part de la dernière image disponible avant i.
+    for (let d = 1; bouge && d < ALLEGE && !seq.images[i]; d++) if (seq.images[Math.floor(x) - d]) i = Math.floor(x) - d
     const a = seq.proche(i)
     if (a) {
       poser(a, 1)
-      const b = seq.images[i + 1]
-      if (bouge && b && a === seq.images[i] && x - i > 0.02) poser(b, x - i)
+      let pas = 1
+      while (pas < ALLEGE && !seq.images[i + pas]) pas++
+      const b = seq.images[i + pas]
+      if (bouge && b && a === seq.images[i] && x - i > 0.02) poser(b, Math.min(1, (x - i) / pas))
     }
     const visible = a ? rampe(courant, FIN_PLAN - FONDU, FIN_PLAN) : 0
     canvas.style.opacity = visible
@@ -146,88 +163,16 @@ export function monterChantier(section) {
   }
   const reveiller = () => { boucle ||= requestAnimationFrame(image) }
 
-  // Lecture automatique : démarre seule, s'efface quand le visiteur défile, puis reprend.
-  const DUREE = 42000
-  const REPRISE = 2500
-  let lecture = 0, reprise = 0, dernierGeste = -Infinity, pauseVoulue = reduit.matches
-  const bornesPage = () => {
-    const haut = section.offsetTop
-    return [haut, haut + section.offsetHeight - scene.offsetHeight]
-  }
-  function arreter() {
-    cancelAnimationFrame(lecture)
-    lecture = 0
-    bouton.textContent = '▶ Voir le chantier'
-  }
-  function lire() {
-    clearTimeout(reprise)
-    if (lecture) return
-    const [haut, fin] = bornesPage()
-    let y = scrollY >= fin - 4 ? haut : scrollY
-    let avant = performance.now(), pose = null
-    bouton.textContent = '❚❚ Pause'
-    const pas = t => {
-      // La page a bougé sans nous (barre de défilement, lien, menu) : on rend la main.
-      if (pose !== null && Math.abs(scrollY - pose) > 60) return ceder()
-      const [, fin] = bornesPage()
-      y += ((fin - haut) / DUREE) * Math.min(50, t - avant)
-      avant = t
-      scrollTo({ top: Math.min(y, fin), behavior: 'instant' })
-      pose = scrollY
-      if (y < fin) lecture = requestAnimationFrame(pas)
-      else arreter()
-    }
-    lecture = requestAnimationFrame(pas)
-  }
-  /** Lecture sans clic : seulement si le chantier est à l'écran et n'est pas terminé. */
-  function lireSeul() {
-    const [haut, fin] = bornesPage()
-    if (pauseVoulue || lecture || document.querySelector('dialog[open]')) return
-    if (scrollY >= haut - 4 && scrollY < fin - 4) lire()
-  }
-  function ceder() {
-    dernierGeste = performance.now()
-    arreter()
-    clearTimeout(reprise)
-    reprise = setTimeout(lireSeul, REPRISE)
-  }
-  bouton.addEventListener('click', () => {
-    pauseVoulue = Boolean(lecture)
-    if (lecture) arreter()
-    else lire()
-  })
-  for (const ev of ['wheel', 'touchstart', 'touchmove', 'scroll']) {
-    addEventListener(ev, e => {
-      if (e.target === bouton || (ev === 'scroll' && lecture)) return
-      ceder()
-    }, { passive: true })
-  }
-  // Un lien interne (mini-plan) doit pouvoir faire défiler la page sans être contrarié.
-  addEventListener('click', e => { if (e.target.closest('a[href*="#"]')) ceder() }, true)
-  // Au clavier, on ne reprend pas : la page ne doit pas bouger sous le focus.
-  addEventListener('keydown', e => {
-    if (e.target === bouton) return
-    pauseVoulue = true
-    clearTimeout(reprise)
-    if (lecture) arreter()
-  })
-  document.getElementById('ouvre-menu').addEventListener('click', arreter)
-  document.getElementById('menu').addEventListener('close', ceder)
-
-  // Premier départ dès que la séquence est assez chargée pour être fluide.
-  const debut = performance.now()
-  const guet = setInterval(() => {
-    const prets = seq.images.filter(Boolean).length
-    if (performance.now() - dernierGeste < 600) return
-    if (prets < 25 && !(prets >= 7 && performance.now() - debut > 8000)) return
-    clearInterval(guet)
-    // Arrivée par un lien vers une autre section : on laisse la page y aller.
-    if (!location.hash || location.hash === '#chantier') lireSeul()
-  }, 200)
-
   addEventListener('scroll', reveiller, { passive: true })
   new ResizeObserver(dimensionner).observe(scene)
   dimensionner()
   courant = cible
   dessiner()
+
+  return {
+    /** Assez d'images pour une lecture fluide. */
+    pret: () => seq.prets,
+    /** Défilement (en pixels) entre le plan et la villa terminée. */
+    bornes: () => [section.offsetTop, section.offsetTop + section.offsetHeight - scene.offsetHeight],
+  }
 }

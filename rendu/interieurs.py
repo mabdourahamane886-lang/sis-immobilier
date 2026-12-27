@@ -1,4 +1,4 @@
-"""Pièces configurables. python interieurs.py <dossier> <cuisine|bain|cour> <spp> <largeur> [variantes,…|-] [portrait]"""
+"""Pièces configurables. python interieurs.py <dossier> <salon|chambre|enfants|cuisine|bain|cour> <spp> <largeur> [variantes,…|-] [portrait]"""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from commun import *
@@ -122,6 +122,379 @@ def dehors():
     hide(t)
     return t
 
+
+# ================================================= SALON ET CHAMBRES : éléments communs
+def coussin(at, taille, mat, rot=(0, 0, 0), n=18, e=4):
+    """Coussin gonflé, centré sur at. taille : (largeur, profondeur, épaisseur)."""
+    v, f = [], []
+    for sg in (1, -1):
+        for j in range(n + 1):
+            for i in range(n + 1):
+                u, w = 2 * i / n - 1, 2 * j / n - 1
+                h = max(0, (1 - abs(u) ** e) * (1 - abs(w) ** e)) ** .5
+                v.append((u * taille[0] / 2, w * taille[1] / 2, sg * h * taille[2] / 2))
+    m = (n + 1) ** 2
+    for k in (0, m):
+        for j in range(n):
+            for i in range(n):
+                a = k + j * (n + 1) + i
+                q = (a, a + 1, a + n + 2, a + n + 1)
+                f.append(q if k == 0 else q[::-1])
+    o = mesh('coussin', v, f, mat, True)
+    o.location, o.rotation_euler = at, rot
+    return o
+
+
+def rideau(axe, pos, a, b, z0, z1, mat, amp=.05):
+    n = int((b - a) * 90)
+    pts = [(a + (b - a) * i / n, pos + amp * math.sin(i / n * (b - a) * 48) + .012 * math.sin(i * 1.7)) for i in range(n + 1)]
+    v = [((p, q, z) if axe == 'x' else (q, p, z)) for z in (z0, z1) for p, q in pts]
+    return mesh('rideau', v, [(i, i + 1, n + 2 + i, n + 1 + i) for i in range(n)], mat, True)
+
+
+def tele(centre, larg, axe='y', sens=-1):
+    """Téléviseur allumé sur la villa SIS. axe 'y' : posé sur un mur du fond ; 'x' : mur latéral."""
+    x, y, z = centre
+    l, h = larg / 2, larg * 9 / 32
+    ep = .045
+    bx = (x - l, min(y, y + sens * ep), z - h, x + l, max(y, y + sens * ep), z + h) if axe == 'y' else (min(x, x + sens * ep), y - l, z - h, max(x, x + sens * ep), y + l, z + h)
+    arr('tv', [bx], noir, .006)
+    m = Mat('ecran')
+    im = m.n('TexImage')
+    im.image = D.images.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'public', 'rendus', 'etape-finale.webp'))
+    m.l(m.n('UVMap').outputs[0], im.inputs[0])
+    m.set(color=(0., 0., 0.), rough=.15, ecolor=im.outputs[0], emit=1.5)
+    l, h = l - .012, h - .012
+    if axe == 'y':
+        q = y + sens * (ep + .002)
+        v = [(x - l, q, z - h), (x + l, q, z - h), (x + l, q, z + h), (x - l, q, z + h)]
+    else:
+        q = x + sens * (ep + .002)
+        v = [(q, y - l, z - h), (q, y + l, z - h), (q, y + l, z + h), (q, y - l, z + h)]
+    o = mesh('image', v, [(0, 1, 2, 3)], m.m)
+    uv = o.data.uv_layers.new()
+    for k, c in enumerate(((0, 0), (1, 0), (1, 1), (0, 1))):
+        uv.data[k].uv = c
+
+
+def suspension(at, r, haut, plaf, puissance=14):
+    p = wood('vannerie', (.45, .28, .11), (.68, .47, .22), scale=3, rough=.8)
+    prof = [(.16 * r, haut), (.55 * r, haut * .86), (.86 * r, haut * .45), (r, 0)]
+    lines = [[(q * math.cos(a + sg * z * 1.6), q * math.sin(a + sg * z * 1.6), z) for q, z in prof] for a in np.linspace(0, 2 * math.pi, 52, endpoint=False) for sg in (1, -1)]
+    tube('panier', lines, .0042, p, res=1).location = at
+    for q, z in prof:
+        tube('cercle', [[(q * math.cos(a), q * math.sin(a), z) for a in np.linspace(0, 6.283, 48)]], .007, p, res=1).location = at
+    tube('fil', [[(at[0], at[1], at[2] + haut), (at[0], at[1], plaf)]], .005, noir)
+    lathe('amp', [(0, 0), (.05, .04), (.03, .12), (0, .12)], glow('amp', (1., .7, .4), puissance), (at[0], at[1], at[2] + haut * .35))
+
+
+def paniers_muraux(centre, axe):
+    """Vans tressés du Sahel accrochés au mur."""
+    cx, cy, cz = centre
+    for k, (d, z, r) in enumerate(((0, 0, .3), (.5, .2, .2), (.42, -.24, .17), (-.45, -.14, .19), (-.38, .27, .15))):
+        m = Mat('van%d' % k)
+        t = m.n('TexCoord').outputs['Object']
+        ln = m.n('VectorMath', operation='LENGTH')
+        m.l(t, ln.inputs[0])
+        w = m.math('SINE', m.math('MULTIPLY', ln.outputs['Value'], (62, 80, 95, 70, 90)[k]))
+        m.set(color=m.ramp(w, [(.35, (.62, .42, .2)), (.6, ((.2, .07, .03), (.03, .1, .06), (.42, .14, .04), (.05, .04, .03), (.35, .2, .06))[k])]), rough=.85)
+        o = lathe('van', [(0, .02), (r * .6, .03), (r, .07), (r * .98, .05), (0, 0)], m.m, n=56)
+        o.location = (cx + d, cy, cz + z) if axe == 'y' else (cx, cy + d, cz + z)
+        o.rotation_euler = (math.pi / 2, 0, 0) if axe == 'y' else (0, math.pi / 2, 0)
+
+
+def lampe(at, h=.42, pied=None):
+    lathe('pied', [(0, 0), (.07, 0), (.085, .07), (.05, .17), (.02, .21), (.012, h * .62), (0, h * .62)], pied or plain('gres', (.5, .24, .13), .6), at, 32)
+    ab = Mat('abat').set(color=(.8, .68, .5), rough=.9, ecolor=(1., .66, .36), emit=2.2).m
+    lathe('abat', [(.15, h * .55), (.11, h)], ab, at, 40)
+
+
+def plante(at, H=1.5, graine=3):
+    x, y, z = at
+    lathe('pot', [(0, 0), (.14, 0), (.2, .38), (.18, .38), (0, .34)], plain('terre', (.5, .23, .12), .8), at)
+    br = plain('brun', (.12, .07, .04), .8)
+    tube('tiges', [[(x, y, z + .3), (x + .04, y, z + H * .8)], [(x, y, z + .3), (x - .14, y - .05, z + H * .65)], [(x, y, z + .3), (x + .16, y - .04, z + H * .6)]], .012, br)
+    leaves('fic', [(x, y, z + H * .62), (x + .05, y, z + H * .85), (x - .12, y - .05, z + H * .7), (x + .15, y - .04, z + H * .66)], 120, .17, .1, leaf_mat('fi', (.03, .09, .02), (.08, .2, .04)), np.random.default_rng(graine))
+
+
+def coque(X0, X1, Y1, H, fen, mur, Y0=-6.0):
+    """Pièce ouverte côté caméra : fenêtres sur le mur de droite, rideaux, plafond à gorge lumineuse."""
+    t = dehors()
+    for x, y in ((9, 1), (11, 4), (10, -2.5), (13, 1.8), (8.5, 5.5)):
+        instance(t, (x, y, -.4), x, 1.0)
+    boxes('sol', [(X0 - .2, Y0, -.1, X1 + .2, Y1 + .2, 0)], tiles('parquet', (.44, .29, .17), (.35, .22, .125), (.12, .07, .04), 1.3, .16, .35, .37, .003).m)
+    boxes('plafond', [(X0 - .2, Y0, H, X1 + .2, Y1 + .2, H + .1)], plafond)
+    c = .42
+    boxes('gorge', [(X0, Y0, H - .14, X0 + c, Y1, H - .09), (X1 - c, Y0, H - .14, X1, Y1, H - .09), (X0 + c, Y1 - c, H - .14, X1 - c, Y1, H - .09)], plafond)
+    led = glow('led', (1., .72, .42), 7)
+    boxes('leds', [(X0 + c - .06, Y0, H - .088, X0 + c - .04, Y1 - c, H - .075), (X1 - c + .04, Y0, H - .088, X1 - c + .06, Y1 - c, H - .075), (X0 + c, Y1 - c + .04, H - .088, X1 - c, Y1 - c + .06, H - .075)], led)
+    boxes('murs', [(X0 - .2, Y1, 0, X1 + .2, Y1 + .2, H), (X0 - .2, Y0, 0, X0, Y1, H)], mur)
+    mur_perce_x(X1, Y0, Y1, H, fen, mur)
+    for a, b, d, e in fen:
+        fenetre_x(X1 + .06, a, b, d, e)
+    arr('plinthes', [(X0, Y1 - .015, 0, X1, Y1, .09), (X0, Y0, 0, X0 + .015, Y1, .09), (X1 - .015, Y0, 0, X1, Y1, .09)], plain('pl', (.82, .8, .76), .5), .003)
+
+
+def tasseaux(x0, x1, y, z0, z1, mat):
+    n = int((x1 - x0) / .055)
+    p = (x1 - x0) / n
+    fond = boxes('fond', [(x0, y - .012, z0, x1, y, z1)], plain('fd', (.03, .025, .02), .9))
+    return boxes('tasseaux', [(x0 + i * p, y - .04, z0, x0 + i * p + p * .62, y - .012, z1) for i in range(n)], mat, .003, 0)
+
+
+def tapis(x0, y0, x1, y1, mat):
+    return arr('tapis', [(x0, y0, 0, x1, y1, .022)], mat, .01)
+
+
+def tissu(nom, c):
+    return plain(nom, c, .95, var=.1, bump=.35, scale=5)
+
+
+tmp = plain('provisoire', (.7, .7, .7)) if piece in ('salon', 'chambre', 'enfants') else None
+noyer = wood('noyer', (.12, .055, .025), (.24, .12, .055), axis=0)
+noyer_v = wood('noyer_v', (.13, .06, .028), (.26, .13, .06), axis=2)
+noyer_y = wood('noyer_y', (.12, .055, .025), (.24, .12, .055), axis=1)
+chene = wood('chene', (.36, .22, .11), (.55, .37, .2), axis=0)
+chene_v = wood('chene_v', (.36, .22, .11), (.55, .37, .2), axis=2)
+
+# =============================================================== SALON
+if piece == 'salon':
+    X0, X1, Y1, H = -3.7, 3.7, 3.5, 3.0
+    coque(X0, X1, Y1, H, [(-1.9, -.3, .1, 2.45), (.5, 2.1, .1, 2.45)], blanc)
+    voile = tissu('lin', (.74, .68, .58))
+    for a, b in ((-2.5, -1.95), (-.25, .45), (2.12, 2.65)):
+        rideau('y', X1 - .13, a, b, .03, H - .16, voile)
+    # mur de la télévision
+    T = [tasseaux(-1.75, 1.75, Y1, .0, H - .14, tmp)]
+    arr('panneau', [(-1.32, Y1 - .07, .78, 1.32, Y1 - .04, 2.22)], plain('ardoise', (.055, .055, .055), .5), .006)
+    boxes('halo', [(-1.3, Y1 - .046, .765, 1.3, Y1 - .042, .78), (-1.3, Y1 - .046, 2.22, 1.3, Y1 - .042, 2.235)], glow('halo', (1., .7, .4), 16))
+    tele((0, Y1 - .07, 1.5), 2.05)
+    T.append(arr('meuble', [(-1.6, 2.98, .24, 1.6, 3.44, .56)], tmp, .008))
+    arr('joints', [(x - .003, 2.976, .25, x + .003, 2.982, .55) for x in (-.8, 0, .8)], noir, 0)
+    arr('barre', [(-.5, 3.05, .56, .5, 3.15, .62)], noir, .02)
+    lathe('vase', [(0, 0), (.07, 0), (.11, .12), (.06, .3), (.035, .36), (.03, .36)], plain('vz', (.52, .25, .14), .6), (-1.3, 3.2, .56))
+    lathe('vase2', [(0, 0), (.05, 0), (.08, .06), (.07, .16), (.03, .2), (.025, .2)], plain('vz2', (.7, .66, .58), .5), (-1.08, 3.2, .56))
+    leaves('herbes', [(-1.3, 3.2, 1.12)], 110, .13, .06, leaf_mat('sec', (.3, .2, .08), (.55, .4, .18)), np.random.default_rng(8))
+    arr('livres', [(1.0, 3.08, .56, 1.34, 3.32, .6), (1.03, 3.1, .6, 1.31, 3.3, .635)], plain('livre', (.12, .2, .15), .7), .004)
+    # canapé d'angle
+    C = [arr('base', [(-3.5, -1.5, .12, -2.5, 2.3, .36), (-2.5, 1.5, .12, -1.95, 2.3, .36)], tmp, .03)]
+    C.append(arr('dos', [(-3.52, -1.5, .3, -3.26, 2.3, .8), (-3.52, -1.74, .12, -2.5, -1.5, .62)], tmp, .06))
+    for y in (-.92, .22, 1.44):
+        C.append(coussin((-2.88, y, .43), (.98, 1.16, .26), tmp, e=9))
+    C.append(coussin((-2.18, 1.92, .43), (.5, .8, .26), tmp, e=9))
+    for y in (-.92, .22, 1.4):
+        C.append(coussin((-3.2, y, .74), (.58, 1.08, .26), tmp, (0, 1.32, 0), e=6))
+    arr('pieds', [(x, y, 0, x + .05, y + .05, .13) for x in (-3.45, -2.6) for y in (-1.65, 2.2)], noir, .004)
+    D2 = [coussin((-3.02, y, .76), (.46, .46, .2), tmp, (0, 1.15, a)) for y, a in ((-1.2, .15), (1.75, -.2))]
+    D3 = [coussin((-3.0, y, .74), (.42, .42, .19), tmp, (0, 1.1, a)) for y, a in ((-.82, -.1), (.5, .1))]
+    # fauteuils
+    for y, r in ((-.55, 2.9), (1.15, 3.35)):
+        g = [arr('assise', [(-.36, -.38, .3, .36, .38, .42)], tmp, .04), coussin((0, 0, .47), (.68, .72, .2), tmp, e=8), coussin((-.32, 0, .74), (.6, .72, .2), tmp, (0, 1.32, 0), e=7)]
+        C += g[1:]
+        b = tube('cadre', [[(.36, q, 0), (.34, q, .56), (-.36, q, .6), (-.5, q, 0)] for q in (-.41, .41)] + [[(-.42, -.41, .32), (-.42, .41, .32)], [(.35, -.41, .32), (.35, .41, .32)]], .02, noyer)
+        swap([g[0]], noyer)
+        for o in g + [b]:
+            m = Vector(o.location)
+            m.rotate(__import__('mathutils').Euler((0, 0, r)))
+            o.location = m + Vector((1.85, y, 0))
+            o.rotation_mode = 'QUATERNION'
+            o.rotation_quaternion = __import__('mathutils').Euler((0, 0, r)).to_quaternion() @ o.rotation_euler.to_quaternion()
+    R = [tapis(-2.75, -1.75, 1.95, 2.0, tmp)]
+    # tables basses
+    lathe('table', [(0, .0), (.3, .0), (.3, .02), (.06, .05), (.05, .33), (.5, .35), (.5, .385), (0, .385)], noyer, (-.75, .15, .022), 64)
+    lathe('table2', [(0, .0), (.2, .0), (.2, .02), (.04, .05), (.04, .24), (.33, .26), (.33, .29), (0, .29)], marble('mt', (.82, .8, .77), (.38, .36, .35)), (-.05, -.42, .022), 64)
+    lathe('coupe', [(0, 0), (.07, 0), (.08, .02), (.17, .08), (.18, .09), (.16, .08), (.05, .03), (0, .03)], plain('gres2', (.16, .1, .06), .4), (-.85, .25, .41))
+    arr('revue', [(-.75, -.12, .41, -.5, .06, .425)], plain('rev', (.75, .7, .6), .6), .002)
+    paniers_muraux((X0 + .01, .5, 1.85), 'x')
+    suspension((-.7, .2, 2.05), .42, .42, H)
+    # lampadaire, plante
+    tube('lampadaire', [[(-3.2, 2.85, 0), (-3.2, 2.85, 1.5)]], .014, laiton)
+    lathe('soc', [(0, 0), (.15, 0), (.15, .02), (0, .02)], laiton, (-3.2, 2.85, 0))
+    lathe('abat', [(.24, 1.42), (.17, 1.78)], Mat('ab').set(color=(.8, .68, .5), rough=.9, ecolor=(1., .66, .36), emit=2.4).m, (-3.2, 2.85, 0))
+    plante((2.75, 2.95, 0), 1.75)
+    area((X1 - .3, .1, 1.5), (-1, .3, .6), 2.0, 170, (1, .94, .86), 3.4)
+    area((0, -5.4, 2.6), (0, 1.5, 1), 4, 90, (1, .95, .88), 2)
+    area((-.6, .4, 2.82), (-.6, .4, 0), 3.4, 42, (1, .88, .74), 2.6)
+    camera((.75, -4.7, 1.55), (-.32, 1.6, 1.18), fov=70)
+    if por:
+        camera((.9, -5.6, 1.6), (-.32, 1.6, 1.32), fov=45)
+    s.view_settings.exposure = .15
+    tp = tissu('tp', (.6, .52, .41))
+    V = {'sable': (tissu('t1', (.6, .52, .41)), tissu('t2', (.42, .17, .07)), tissu('t3', (.13, .17, .1)), chene_v, tp),
+         'vert': (tissu('t4', (.045, .12, .075)), tissu('t5', (.6, .36, .08)), tissu('t6', (.66, .6, .5)), noyer_v, tissu('tv', (.6, .55, .45))),
+         'terre': (tissu('t7', (.4, .15, .065)), tissu('t8', (.68, .6, .48)), tissu('t9', (.05, .055, .06)), noyer_v, tissu('tt', (.55, .48, .38)))}
+    for nom, (a, b, c, d, e) in V.items():
+        swap(C, a)
+        swap(D2, b)
+        swap(D3, c)
+        swap(T, d)
+        swap(R, e)
+        rendre('salon-' + nom)
+
+# =============================================================== CHAMBRE PARENTALE
+if piece == 'chambre':
+    X0, X1, Y1, H = -3.3, 3.3, 3.3, 2.95
+    coque(X0, X1, Y1, H, [(-1.1, .9, .1, 2.4)], blanc)
+    voile = tissu('lin', (.76, .7, .6))
+    for a, b in ((-1.85, -1.1), (.92, 1.65)):
+        rideau('y', X1 - .13, a, b, .03, H - .16, voile)
+    bx = .35                                            # axe du lit
+    M2 = [tasseaux(bx - 2.0, bx + 2.0, Y1, 0, H - .14, tmp)]
+    TT = [arr('tete', [(bx - 1.25 + i * .5, Y1 - .16, .35, bx - .75 + i * .5, Y1 - .04, 1.38) for i in range(5)], tmp, .035)]
+    arr('sommier', [(bx - .98, 1.0, .1, bx + .98, 3.16, .32)], noyer, .02)
+    drap = tissu('drap', (.8, .77, .71))
+    arr('matelas', [(bx - .95, 1.02, .32, bx + .95, 3.14, .56)], drap, .06)
+    # couette et plaid, retombant sur les côtés
+    def nappe(nom, y0, y1, ep, tombe, mat, plis, graine):
+        rng = np.random.default_rng(graine)
+        ph = rng.uniform(0, 6, 6)
+        nx, ny = 90, max(10, int((y1 - y0) * 36))
+        v, larg = [], .97 + ep
+        tot = 2 * (larg + tombe)
+        for j in range(ny + 1):
+            y = y0 + (y1 - y0) * j / ny
+            for i in range(nx + 1):
+                d = -tot / 2 + tot * i / nx
+                ond = plis * (math.sin(d * 5 + ph[0] + y * 3) + .7 * math.sin(y * 9 + ph[1] + d * 2) + .4 * math.sin(d * 13 + y * 7 + ph[2]))
+                if abs(d) <= larg:
+                    b = (abs(d) / larg) ** 10
+                    v.append((bx + d, y, .56 + ep + ond * (1 - b) - .03 * b))
+                else:
+                    k = abs(d) - larg
+                    v.append((bx + math.copysign(larg + .02 + plis * 1.4 * math.sin(y * 14 + ph[3]) * min(1, k * 6), d), y, .53 + ep - k))
+        f = [(j * (nx + 1) + i, j * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i) for j in range(ny) for i in range(nx)]
+        o = mesh(nom, v, f, mat, True)
+        so = o.modifiers.new('s', 'SOLIDIFY')
+        so.thickness = .03
+        so.offset = 1
+        return o
+    nappe('couette', .98, 2.5, .05, .3, tissu('couette', (.78, .74, .67)), .009, 1)
+    PLD = [nappe('plaid', 1.1, 1.72, .095, .36, tmp, .007, 2)]
+    boxes('bout', [(bx - .98, .97, .3, bx + .98, 1.02, .61)], tissu('c2', (.78, .74, .67)))
+    for x in (-.5, .5):
+        coussin((bx + x, 2.93, .86), (.74, .5, .24), drap, (1.15, 0, 0), e=5)
+    A = [coussin((bx + x, 2.7, .84), (.56, .56, .22), tmp, (1.1, 0, r)) for x, r in ((-.44, .06), (.44, -.05))]
+    B = [coussin((bx, 2.5, .76), (.62, .34, .18), tmp, (1.05, 0, 0))]
+    for x in (bx - 1.62, bx + 1.62):
+        arr('chevet', [(x - .27, 2.8, .2, x + .27, 3.24, .5)], noyer, .012)
+        arr('tir', [(x - .24, 2.79, .345, x + .24, 2.802, .352)], noir, 0)
+        arr('pc', [(x + a, b, 0, x + a + .03, b + .03, .2) for a in (-.24, .21) for b in (2.84, 3.18)], noir, .002)
+        lampe((x, 3.04, .5), .5)
+    arr('livre', [(bx + 1.42, 2.84, .5, bx + 1.6, 2.98, .53)], plain('lv', (.12, .2, .15), .7), .003)
+    # télévision et commode sur le mur de gauche
+    arr('commode', [(X0, 0, .16, X0 + .46, 2.1, .8)], noyer_y, .01)
+    arr('tirs', [(X0 + .458, 0 + .7 * i + .015, .18 + .305 * k, X0 + .474, 0.7 + .7 * i - .015, .47 + .305 * k) for i in range(3) for k in range(2)], noyer_y, .006)
+    arr('boutons', [(X0 + .474, 0.29 + .7 * i, .33 + .305 * k, X0 + .49, 0.41 + .7 * i, .342 + .305 * k) for i in range(3) for k in range(2)], laiton, .002)
+    arr('pcm', [(X0 + a, b, 0, X0 + a + .04, b + .04, .16) for a in (.04, .38) for b in (.05, 2.01)], noir, .003)
+    tele((X0 + .02, 1.05, 1.55), 1.5, 'x', 1)
+    lathe('vase', [(0, 0), (.06, 0), (.1, .1), (.05, .26), (.03, .3), (.025, .3)], plain('vz', (.7, .66, .58), .5), (X0 + .22, 1.9, .8))
+    leaves('olv', [(X0 + .22, 1.9, 1.27)], 130, .12, .055, leaf_mat('ol', (.05, .1, .03), (.16, .22, .08)), np.random.default_rng(4))
+    R = [tapis(bx - 1.75, -.35, bx + 1.75, 2.1, tmp)]
+    # banc
+    arr('banc', [(bx - .65, .42, .3, bx + .65, .8, .36)], noyer, .008)
+    BA = [coussin((bx, .61, .41), (1.3, .38, .16), tmp, e=9)]
+    arr('pb', [(bx + a, b, 0, bx + a + .04, b + .04, .3) for a in (-.6, .56) for b in (.46, .72)], noir, .003)
+    suspension((bx, 1.0, 2.2), .36, .36, H, 11)
+    plante((2.75, 2.55, 0), 1.5, 5)
+    area((X1 - .3, -.1, 1.4), (-1, .6, .6), 1.8, 135, (1, .94, .86), 2.6)
+    area((0, -5.2, 2.5), (0, 1.5, 1), 4, 82, (1, .95, .88), 2)
+    area((bx, .6, 2.78), (bx, .8, 0), 3, 30, (1, .86, .7), 2.4)
+    camera((.95, -3.85, 1.55), (-.28, 1.6, 1.08), fov=70)
+    if por:
+        camera((1.15, -4.9, 1.6), (-.5, 1.6, 1.22), fov=50)
+    s.view_settings.exposure = .15
+    V = {'lin': (tissu('h1', (.58, .5, .39)), chene_v, tissu('p1', (.42, .18, .08)), tissu('k1', (.5, .42, .31)), tissu('r1', (.6, .54, .44))),
+         'nuit': (tissu('h2', (.035, .06, .13)), noyer_v, tissu('p2', (.03, .055, .12)), tissu('k2', (.6, .38, .12)), tissu('r2', (.55, .52, .46))),
+         'terre': (tissu('h3', (.38, .15, .07)), noyer_v, tissu('p3', (.055, .12, .075)), tissu('k3', (.62, .5, .34)), tissu('r3', (.58, .5, .4)))}
+    for nom, (a, b, c, d, e) in V.items():
+        swap(TT + BA, a)
+        swap(M2, b)
+        swap(PLD, c)
+        swap(A, c)
+        swap(B, d)
+        swap(R, e)
+        rendre('chambre-' + nom)
+
+# =============================================================== CHAMBRE DES ENFANTS
+if piece == 'enfants':
+    X0, X1, Y1, H = -3.1, 3.1, 3.2, 2.95
+    coque(X0, X1, Y1, H, [(-.9, .9, .85, 2.35)], blanc)
+    voile = tissu('lin', (.78, .73, .64))
+    for a, b in ((-1.5, -.92), (.92, 1.5)):
+        rideau('y', X1 - .13, a, b, .03, H - .16, voile)
+    SB = [boxes('soubassement', [(X0, Y1 - .02, .0, X1, Y1, 1.3), (X0, -6, 0, X0 + .02, Y1, 1.3)], tmp)]
+    arr('moulure', [(X0, Y1 - .035, 1.3, X1, Y1, 1.33), (X0, -6, 1.3, X0 + .035, Y1, 1.33)], chene, .004)
+    LI, CO = [], []
+    drap = tissu('drap', (.82, .79, .73))
+    for x in (-1.75, 1.45):
+        # lit maisonnette en bois clair
+        a, b = x - .52, x + .52
+        tube('maison', [[(p, y, 0), (p, y, 1.5), (x, y, 2.05), (2 * x - p, y, 1.5)] for y in (1.1, 3.12) for p in (a, b)] + [[(x, 1.1, 2.05), (x, 3.12, 2.05)]] + [[(p, 1.1, 1.5), (p, 3.12, 1.5)] for p in (a, b)], .028, chene_v)
+        arr('cadre', [(a, 1.1, .18, b, 3.12, .34), (a, 3.08, .3, b, 3.12, .85)], chene, .012)
+        arr('matelas', [(a + .03, 1.14, .34, b - .03, 3.08, .52)], drap, .05)
+        LI.append(coussin((x, 1.85, .54), (1.04, 1.46, .22), tmp, e=14))
+        coussin((x, 2.83, .66), (.62, .42, .2), drap, (.55, 0, 0), e=5)
+        CO.append(coussin((x + .1, 2.55, .74), (.36, .36, .17), tmp, (.95, 0, .15)))
+        # guirlande
+        lathe('g', [(0, 0), (.02, .02), (0, .04)], laiton, (x, 3.12, 2.05), 12)
+        pts = [(a + (b - a) * i / 24, 1.09, 1.5 + .55 * (1 - abs(2 * i / 24 - 1)) - .03) for i in range(25)]
+        led = glow('gl', (1., .72, .4), 26)
+        for p in pts[1::2]:
+            lathe('led', [(0, -.014), (.014, 0), (0, .014)], led, p, 10)
+    # bureau partagé entre les lits
+    arr('bureau', [(-.85, 2.62, .7, .6, 3.18, .74)], chene, .008)
+    arr('pbu', [(p, q, 0, p + .04, q + .04, .7) for p in (-.82, .53) for q in (2.66, 3.1)], chene_v, .004)
+    lampe((.35, 2.98, .74), .42, laiton)
+    arr('cahiers', [(-.65, 2.8, .74, -.4, 3.0, .77), (-.62, 2.82, .77, -.42, 2.98, .79)], plain('ch', (.6, .3, .08), .7), .003)
+    lathe('potc', [(0, 0), (.04, 0), (.045, .1), (.038, .1), (0, .02)], plain('pc', (.12, .25, .17), .6), (-.15, 3.0, .74), 24)
+    for i, c in enumerate(((.6, .1, .05), (.08, .2, .5), (.7, .5, .06), (.1, .35, .15))):
+        tube('crayon', [[(-.15 + .008 * i, 3.0, .77), (-.18 + .025 * i, 2.98 + .01 * i, .93)]], .005, plain('cr%d' % i, c, .5))
+    arr('etageres', [(-.75, 2.98, z, .5, 3.19, z + .03) for z in (1.5, 1.88)], chene, .005)
+    rng = np.random.default_rng(6)
+    cols = [plain('liv%d' % i, c, .7) for i, c in enumerate(((.5, .2, .08), (.08, .2, .13), (.65, .48, .16), (.07, .12, .25), (.7, .64, .54)))]
+    for z, u, fin in ((1.53, -.7, -.05), (1.91, -.35, .3)):
+        while u < fin:
+            e, h = rng.uniform(.018, .042), rng.uniform(.17, .25)
+            arr('l', [(u, 3.02, z, u + e, 3.17, z + h)], cols[rng.integers(5)], .002)
+            u += e + .002
+    lathe('globe', [(.0, 0), (.08, .0), (.07, .015), (.012, .03), (.012, .06), (.06, .08), (.1, .14), (.105, .17), (.1, .2), (.06, .26), (0, .28)], plain('gb', (.09, .25, .34), .4, var=.5, scale=14), (.25, 3.08, 1.53), 32)
+    # chaise, coffre à jouets, cubes, pouf, ballon
+    arr('chaise', [(-.35, 2.05, .42, .05, 2.45, .455), (-.35, 2.05, .62, .05, 2.08, .82)], chene, .012)
+    tube('pch', [[(p, q, 0), (p * .9 - .015, q, .43)] for p in (-.33, .03) for q in (2.08, 2.42)] + [[(p, 2.065, .43), (p, 2.065, .8)] for p in (-.32, .02)], .014, chene_v)
+    arr('meuble', [(X0, -.9, 0, X0 + .4, .8, .06), (X0, -.9, .84, X0 + .4, .8, .88), (X0, -.9, .44, X0 + .4, .8, .47)] + [(X0, y, .06, X0 + .4, y + .035, .84) for y in (-.9, -.345, .21, .765)] + [(X0, -.9, .06, X0 + .02, .8, .84)], chene, .005)
+    BO = [arr('bacs', [(X0 + .04, -.84 + .555 * i, z, X0 + .38, -.38 + .555 * i, z + .27) for i, z in ((0, .07), (1, .07), (2, .07), (1, .48))], tmp, .02)]
+    for k, (y, z) in enumerate(((-.7, .48), (-.6, .48), (.35, .48), (.5, .48))):
+        arr('jl', [(X0 + .08, y, z, X0 + .3, y + .06, z + .24)], cols[k], .003)
+    for i, (y, z, r) in enumerate(((-.6, .88, .3), (-.44, .88, .1), (-.53, 1.0, .5))):
+        o = arr('cube', [(-.055, -.055, 0, .055, .055, .11)], cols[i], .008)
+        o.location, o.rotation_euler = (X0 + .2, y, z), (0, 0, r)
+    lathe('ourson', [(0, 0), (.1, .02), (.12, .1), (.09, .19), (.05, .215), (.085, .25), (.09, .31), (.05, .37), (0, .385)], plain('peluche', (.4, .24, .12), 1, bump=.8), (X0 + .2, .45, .88), 28)
+    for q in (-.07, .07):
+        coussin((X0 + .2, .45 + q, 1.25), (.05, .06, .06), plain('p2', (.4, .24, .12), 1), n=8, e=2)
+    R = [lathe('tapis', [(0, .022), (1.28, .022), (1.3, .0)], tmp, (-.15, .35, 0), 72)]
+    PO = [lathe('pouf', [(0, .36), (.2, .36), (.3, .3), (.34, .18), (.3, .05), (.2, 0), (0, 0)], tmp, (.75, .45, .022), 40)]
+    lathe('ballon', [(0.0001 + .13 * math.sin(a), .13 - .13 * math.cos(a)) for a in np.linspace(0, math.pi, 20)], plain('bal', (.7, .42, .07), .4), (-.95, -.15, .022), 36)
+    for i, (x, y, r, z) in enumerate(((-.35, .1, .3, 0), (-.18, .22, .9, 0), (-.28, .15, .1, .11))):
+        o = arr('cube', [(-.055, -.055, 0, .055, .055, .11)], cols[(i + 1) % 5], .008)
+        o.location, o.rotation_euler = (x, y, .022 + z), (0, 0, r)
+    paniers_muraux((X0 + .03, .2, 1.95), 'x')
+    suspension((-.15, .8, 2.2), .34, .34, H, 10)
+    area((X1 - .3, 0, 1.6), (-1, .8, .5), 1.5, 120, (1, .95, .88), 1.8)
+    area((0, -5, 2.5), (0, 1.5, 1), 4, 88, (1, .96, .9), 2)
+    area((0, .8, 2.78), (0, .8, 0), 3, 34, (1, .9, .76), 2.4)
+    camera((.7, -3.65, 1.5), (-.22, 1.6, 1.12), fov=70)
+    if por:
+        camera((.45, -5.0, 1.55), (-.16, 1.6, 1.25), fov=45)
+    s.view_settings.exposure = .2
+    V = {'ciel': (plain('s1', (.33, .47, .55), .8, var=.02), tissu('q1', (.12, .24, .34)), tissu('w1', (.7, .47, .12)), tissu('u1', (.55, .56, .52))),
+         'soleil': (plain('s2', (.72, .5, .2), .8, var=.02), tissu('q2', (.65, .38, .08)), tissu('w2', (.38, .15, .07)), tissu('u2', (.62, .54, .42))),
+         'menthe': (plain('s3', (.3, .45, .33), .8, var=.02), tissu('q3', (.09, .24, .14)), tissu('w3', (.68, .32, .16)), tissu('u3', (.58, .57, .47)))}
+    for nom, (a, b, c, d) in V.items():
+        swap(SB, a)
+        swap(LI, b)
+        swap(CO + BO + PO, c)
+        swap(R, d)
+        rendre('enfants-' + nom)
 
 # =============================================================== CUISINE
 if piece == 'cuisine':

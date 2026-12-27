@@ -1,8 +1,10 @@
 import { monterChantier } from './chantier.js'
 import { monterPieces } from './pieces.js'
+import { monterVisite } from './visite.js'
 
-monterChantier(document.getElementById('chantier'))
-monterPieces(document.querySelectorAll('.piece'), document.querySelectorAll('[data-projet]'))
+const chantier = monterChantier(document.getElementById('chantier'))
+const pieces = monterPieces(document.querySelectorAll('.piece'), document.querySelectorAll('[data-projet]'))
+monterVisite(chantier, pieces, document.getElementById('lecture'))
 
 // Mini-plan : allume la pièce affichée.
 const liens = [...document.querySelectorAll('.mini-plan a')]

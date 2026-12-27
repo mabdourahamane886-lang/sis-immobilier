@@ -213,12 +213,12 @@ def link(o, col=None):
     return o
 
 
-def boxes(name, items, mat, bevel=0):
+def boxes(name, items, mat, bevel=0, ecart=.0003):
     """items : (x0,y0,z0,x1,y1,z1)."""
     v, f = [], []
     for n, (x0, y0, z0, x1, y1, z1) in enumerate(items):
         i = len(v)
-        e = (n % 47) * .0003            # évite les faces coplanaires là où les pavés se chevauchent
+        e = (n % 47) * ecart            # évite les faces coplanaires là où les pavés se chevauchent
         x0, y0, z0, x1, y1, z1 = x0 - e, y0 - e, z0 - e, x1 + e, y1 + e, z1 + e
         v += [(x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0), (x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)]
         f += [tuple(i + k for k in q) for q in ((3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7))]

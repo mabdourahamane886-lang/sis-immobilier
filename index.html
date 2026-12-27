@@ -31,16 +31,32 @@
     <div class="legende" data-etape="9" aria-hidden="true"><p class="reperes"><span>09 / 11</span><i></i><span>Finitions</span></p><h2>La couleur <em>arrive.</em></h2><p>La peinture et les revêtements donnent au projet son aspect final.</p></div>
     <div class="legende" data-etape="10" aria-hidden="true"><p class="reperes"><span>10 / 11</span><i></i><span>Aménagement</span></p><h2>Les dernières <em>touches.</em></h2><p>Pavage, clôture et plantations : les abords prennent vie.</p></div>
     <div class="legende" data-etape="11" aria-hidden="true"><p class="reperes"><span>11 / 11</span><i></i><span>Remise des clés</span></p><h2>Bienvenue <em>chez vous.</em></h2><p>Votre projet immobilier, notre engagement.</p></div>
-    <div class="barre"><p class="tour"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/><circle class="arc" cx="10" cy="10" r="8" pathLength="100"/></svg><span>Le plan</span></p><button class="pilule contour" id="lecture" type="button">▶ Voir le chantier</button></div>
+    <div class="barre"><p class="tour"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/><circle class="arc" cx="10" cy="10" r="8" pathLength="100"/></svg><span>Le plan</span></p></div>
   </div>
 </section>
+<button class="pilule contour" id="lecture" type="button">▶ Voir la visite</button>
 <nav class="mini-plan" aria-label="Parcourir la villa">
-  <svg viewBox="0 0 64 78" aria-hidden="true"><path d="M8 14h48v50H8zM8 36h26M34 14v50M34 38h22"/><path class="fin" d="M8 64v7h26v-7M4 4h56"/></svg>
-  <a href="#cour" style="left:50%;top:10%"><span>Cour</span></a>
-  <a href="#cuisine" style="left:32%;top:32%"><span>Cuisine</span></a>
-  <a href="#bain" style="left:71%;top:36%"><span>Bain</span></a>
+  <svg viewBox="0 0 64 96" aria-hidden="true"><path d="M6 17h52v62H6zM6 37h52M6 58h52M32 17v41"/><path class="fin" d="M6 79v9h52v-9M3 5h58"/></svg>
+  <a href="#cour" style="left:50%;top:9%"><span>Cour</span></a>
+  <a href="#chambre" style="left:29%;top:27%"><span>Parents</span></a>
+  <a href="#bain" style="left:71%;top:27%"><span>Bain</span></a>
+  <a href="#enfants" style="left:71%;top:48%"><span>Enfants</span></a>
+  <a href="#cuisine" style="left:29%;top:48%"><span>Cuisine</span></a>
+  <a href="#salon" style="left:50%;top:70%"><span>Salon</span></a>
   <a href="#chantier" class="actif" style="left:50%;top:90%"><span>Façade</span></a>
 </nav>
+<section class="piece" id="salon" data-modele="salon-{ambiance}" data-objet="un salon">
+  <div class="couches"><picture><source media="(max-aspect-ratio:4/5)" srcset="/rendus/salon-sable-m.webp"><img src="/rendus/salon-sable.webp" alt="Votre villa : le salon : illustration de la sélection en cours" loading="lazy" width="1600" height="900"></picture></div>
+  <div class="piece-titre"><p>Votre villa : le salon</p><h2>Installez-vous.</h2></div>
+  <div class="reglages">
+    <div class="choix" role="group" aria-label="Ambiance du salon">
+        <button type="button" data-groupe="ambiance" data-valeur="sable" data-nom="Sable" aria-pressed="true"><i style="background:#cdb898"></i><span>Sable<small>Lin et bois clair</small></span></button>
+        <button type="button" data-groupe="ambiance" data-valeur="vert" data-nom="Vert SIS" aria-pressed="false"><i style="background:#1f5a3c"></i><span>Vert SIS<small>Velours et noyer</small></span></button>
+        <button type="button" data-groupe="ambiance" data-valeur="terre" data-nom="Terre cuite" aria-pressed="false"><i style="background:#a4532f"></i><span>Terre cuite<small>Ton chaud</small></span></button>
+    </div>
+    <a class="pilule claire devis" data-devis href="https://wa.me/22792040425">Demander un devis pour ce salon</a>
+  </div>
+</section>
 <section class="piece" id="cuisine" data-modele="cuisine-{facade}-{plan}" data-objet="une cuisine">
   <div class="couches"><picture><source media="(max-aspect-ratio:4/5)" srcset="/rendus/cuisine-blanc-marbre-m.webp"><img src="/rendus/cuisine-blanc-marbre.webp" alt="Votre villa : la cuisine : illustration de la sélection en cours" loading="lazy" width="1600" height="900"></picture></div>
   <div class="piece-titre"><p>Votre villa : la cuisine</p><h2>Faites-la vôtre.</h2></div>
@@ -57,6 +73,30 @@
         <button type="button" data-groupe="plan" data-valeur="granit" data-nom="Granit noir" aria-pressed="false"><i style="background:#1d1d20"></i><span>Granit noir<small>Poli</small></span></button>
     </div>
     <a class="pilule claire devis" data-devis href="https://wa.me/22792040425">Demander un devis pour cette cuisine</a>
+  </div>
+</section>
+<section class="piece" id="chambre" data-modele="chambre-{ambiance}" data-objet="une chambre parentale">
+  <div class="couches"><picture><source media="(max-aspect-ratio:4/5)" srcset="/rendus/chambre-lin-m.webp"><img src="/rendus/chambre-lin.webp" alt="Votre villa : la chambre parentale : illustration de la sélection en cours" loading="lazy" width="1600" height="900"></picture></div>
+  <div class="piece-titre"><p>Votre villa : la chambre parentale</p><h2>Votre chambre.</h2></div>
+  <div class="reglages">
+    <div class="choix" role="group" aria-label="Ambiance de la chambre parentale">
+        <button type="button" data-groupe="ambiance" data-valeur="lin" data-nom="Lin naturel" aria-pressed="true"><i style="background:#cbb795"></i><span>Lin naturel<small>Bois clair</small></span></button>
+        <button type="button" data-groupe="ambiance" data-valeur="nuit" data-nom="Bleu nuit" aria-pressed="false"><i style="background:#24385c"></i><span>Bleu nuit<small>Noyer</small></span></button>
+        <button type="button" data-groupe="ambiance" data-valeur="terre" data-nom="Terre cuite" aria-pressed="false"><i style="background:#a4532f"></i><span>Terre cuite<small>Noyer et vert</small></span></button>
+    </div>
+    <a class="pilule claire devis" data-devis href="https://wa.me/22792040425">Demander un devis pour cette chambre</a>
+  </div>
+</section>
+<section class="piece" id="enfants" data-modele="enfants-{ambiance}" data-objet="une chambre d’enfants">
+  <div class="couches"><picture><source media="(max-aspect-ratio:4/5)" srcset="/rendus/enfants-ciel-m.webp"><img src="/rendus/enfants-ciel.webp" alt="Votre villa : la chambre des enfants : illustration de la sélection en cours" loading="lazy" width="1600" height="900"></picture></div>
+  <div class="piece-titre"><p>Votre villa : la chambre des enfants</p><h2>Et la leur.</h2></div>
+  <div class="reglages">
+    <div class="choix" role="group" aria-label="Ambiance de la chambre des enfants">
+        <button type="button" data-groupe="ambiance" data-valeur="ciel" data-nom="Bleu ciel" aria-pressed="true"><i style="background:#8fb0c9"></i><span>Bleu ciel<small>Et jaune soleil</small></span></button>
+        <button type="button" data-groupe="ambiance" data-valeur="soleil" data-nom="Ocre" aria-pressed="false"><i style="background:#d79a45"></i><span>Ocre<small>Et terre cuite</small></span></button>
+        <button type="button" data-groupe="ambiance" data-valeur="menthe" data-nom="Vert menthe" aria-pressed="false"><i style="background:#8bb394"></i><span>Vert menthe<small>Et corail</small></span></button>
+    </div>
+    <a class="pilule claire devis" data-devis href="https://wa.me/22792040425">Demander un devis pour cette chambre</a>
   </div>
 </section>
 <section class="piece" id="bain" data-modele="bain-{ambiance}" data-objet="une salle de bain">

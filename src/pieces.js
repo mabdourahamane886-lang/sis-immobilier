@@ -2,6 +2,7 @@
 import { lienWhatsApp } from './main.js'
 
 const choisis = new Map()
+const CADENCE = 4500             // temps d'affichage de chaque variante
 const vertical = matchMedia('(max-aspect-ratio:4/5)')
 
 function monterPiece(piece, surChoix) {
@@ -53,6 +54,7 @@ function monterPiece(piece, surChoix) {
   const variantes = groupes.reduce((acc, g) => g.flatMap(b => acc.map(v => [...v, b])), [[]])
   let rang = 0, minuterie = 0, main = matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData
   const suivante = () => {
+    if (performance.now() - survol < CADENCE) return
     if (document.hidden || document.querySelector('dialog[open]')) return
     rang = (rang + 1) % variantes.length
     const change = variantes[rang].filter(b => b.getAttribute('aria-pressed') !== 'true')
@@ -61,12 +63,20 @@ function monterPiece(piece, surChoix) {
     const panneau = change.at(-1)?.closest('[data-panneau]')
     if (panneau) ouvrirOnglet(panneau.dataset.panneau)
   }
-  const prendreLaMain = () => { main = true; clearInterval(minuterie) }
+  const ecouteurs = []
+  const prendreLaMain = () => {
+    main = true
+    clearInterval(minuterie)
+    ecouteurs.forEach(f => f())
+  }
   const reglages = piece.querySelector('.reglages')
-  for (const ev of ['pointerenter', 'pointerdown', 'focusin']) reglages.addEventListener(ev, prendreLaMain)
+  for (const ev of ['pointerdown', 'focusin']) reglages.addEventListener(ev, prendreLaMain)
+  // La souris approche d'un réglage : on évite de changer l'image juste avant le clic.
+  let survol = -Infinity
+  reglages.addEventListener('pointermove', e => { if (e.movementX || e.movementY) survol = performance.now() })
   new IntersectionObserver(([e]) => {
     clearInterval(minuterie)
-    if (e.isIntersecting && !main) minuterie = setInterval(suivante, 3000)
+    if (e.isIntersecting && !main) minuterie = setInterval(suivante, CADENCE)
   }, { threshold: 0.6 }).observe(piece)
 
   piece.addEventListener('click', e => {
@@ -92,12 +102,19 @@ function monterPiece(piece, surChoix) {
       if (!e.isIntersecting) return
       o.disconnect()
       for (const b of boutons) new Image().src = url({ ...etat, [b.dataset.groupe]: lire(b) })
-    }, { rootMargin: '30% 0px' }).observe(piece)
+    }, { rootMargin: '100% 0px' }).observe(piece)
+  }
+
+  return {
+    element: piece,
+    surReglage: f => ecouteurs.push(f),
+    /** Temps que la visite passe ici : de quoi voir les variantes, sans s'éterniser. */
+    sejour: () => (main ? 6000 : Math.min(variantes.length, 5) * CADENCE - 300),
   }
 }
 
 export function monterPieces(pieces, liensProjet) {
-  pieces.forEach(p => monterPiece(p, () => {
+  return [...pieces].map(p => monterPiece(p, () => {
     const href = lienWhatsApp(`Bonjour SIS, je souhaite démarrer mon projet avec : ${[...choisis.values()].join(' ; ')}.`)
     liensProjet.forEach(a => { a.href = href })
   }))

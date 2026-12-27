@@ -1,5 +1,6 @@
 """PNG Cycles -> WebP étalonnés pour le site. python convertir.py <dossier des rendus>"""
 import glob, os, sys
+from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from PIL import Image
 
@@ -21,18 +22,32 @@ def ecrire(im, nom, q):
     im.save(os.path.join(dst, nom), quality=q, method=6)
 
 
-for dossier, nom in (('seqL', 'paysage'), ('seqP', 'portrait')):
-    for f in sorted(glob.glob('%s/%s/*.png' % (src, dossier))):
-        ecrire(etalonner(f), '%s/%s.webp' % (nom, os.path.basename(f)[:-4]), 66)
-for f in glob.glob('%s/fixes/*.png' % src):
+def sequence(t):
+    f, nom, ext, q = t
+    im, cible = etalonner(f), os.path.join(dst, nom, os.path.basename(f)[:-4] + ext)
+    im.save(cible, quality=q, **({'speed': 5} if ext == '.avif' else {'method': 6}))
+
+
+def fixe(f):
     n = os.path.basename(f)[:-4]
     ecrire(etalonner(f, 0 if n.startswith('plan') else .45), n + '.webp', 78)
-for nom, i in dict(terrain=3, fondations=17, murs=25, charpente=47, facade=89, finale=96).items():
-    f = '%s/seqL/%03d.png' % (src, i)
-    if os.path.exists(f):
-        ecrire(etalonner(f), 'etape-%s.webp' % nom, 80)
-        if nom == 'finale':
-            im = etalonner(f)
-            h = round(im.width * 630 / 1200)
-            t = (im.height - h) // 2
-            im.crop((0, t, im.width, t + h)).resize((1200, 630)).save(os.path.join(dst, 'partage.jpg'), quality=84)
+
+
+if __name__ == '__main__':
+    # seqL/seqP : rendus d'origine (WebP) ; fluL/fluP : séquence complétée par fluidifier.py (AVIF)
+    taches = [(f, nom, ext, q) for d, nom, ext, q in (('seqL', 'paysage', '.webp', 66), ('seqP', 'portrait', '.webp', 66), ('fluL', 'paysage', '.avif', 43), ('fluP', 'portrait', '.avif', 43))
+              for f in sorted(glob.glob('%s/%s/*.png' % (src, d)))]
+    for nom in ('paysage', 'portrait'):
+        os.makedirs(os.path.join(dst, nom), exist_ok=True)
+    with ProcessPoolExecutor(3) as ex:
+        list(ex.map(sequence, taches))
+        list(ex.map(fixe, sorted(glob.glob('%s/fixes/*.png' % src))))
+    for nom, i in dict(terrain=3, fondations=17, murs=25, charpente=47, facade=89, finale=96).items():
+        f = '%s/seqL/%03d.png' % (src, i)
+        if os.path.exists(f):
+            ecrire(etalonner(f), 'etape-%s.webp' % nom, 80)
+            if nom == 'finale':
+                im = etalonner(f)
+                h = round(im.width * 630 / 1200)
+                t = (im.height - h) // 2
+                im.crop((0, t, im.width, t + h)).resize((1200, 630)).save(os.path.join(dst, 'partage.jpg'), quality=84)
