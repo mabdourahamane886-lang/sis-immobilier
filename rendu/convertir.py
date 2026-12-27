@@ -7,7 +7,7 @@ src = sys.argv[1]
 dst = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'public', 'rendus')
 
 
-def etalonner(f, chaud=1.0):
+def etalonner(f, chaud=.5):
     a = np.asarray(Image.open(f).convert('RGB')).astype(np.float32) / 255
     a = a * (1 + chaud * np.array([.045, .008, -.07], np.float32))
     y = a.mean(2, keepdims=True)
@@ -26,7 +26,7 @@ for dossier, nom in (('seqL', 'paysage'), ('seqP', 'portrait')):
         ecrire(etalonner(f), '%s/%s.webp' % (nom, os.path.basename(f)[:-4]), 66)
 for f in glob.glob('%s/fixes/*.png' % src):
     n = os.path.basename(f)[:-4]
-    ecrire(etalonner(f, 0 if n.startswith('plan') else .7), n + '.webp', 78)
+    ecrire(etalonner(f, 0 if n.startswith('plan') else .45), n + '.webp', 78)
 for nom, i in dict(terrain=3, fondations=17, murs=25, charpente=47, facade=89, finale=96).items():
     f = '%s/seqL/%03d.png' % (src, i)
     if os.path.exists(f):
