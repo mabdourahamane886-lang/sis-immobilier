@@ -7,11 +7,13 @@ const REPRISE = 3500            // attente après un geste du visiteur
 const doux = t => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2)
 
 export function monterVisite(chantier, pieces, bouton) {
-  let trame = 0, reprise = 0, dernierGeste = -Infinity
+  let etiquette, trame = 0, reprise = 0, dernierGeste = -Infinity
   let pauseVoulue = matchMedia('(prefers-reduced-motion: reduce)').matches
 
   const etiqueter = () => {
     const enCours = Boolean(trame)
+    if (enCours === etiquette) return     // appelé à chaque défilement : ne rien réécrire pour rien
+    etiquette = enCours
     bouton.textContent = enCours ? '❚❚ Pause' : '▶ Voir la visite'
     bouton.setAttribute('aria-label', enCours ? 'Mettre la visite en pause' : 'Lancer la visite de la villa')
   }
@@ -119,8 +121,9 @@ export function monterVisite(chantier, pieces, bouton) {
   const derniere = pieces.at(-1).element
   const placer = () => {
     const [, fin] = chantier.bornes()
-    bouton.classList.toggle('en-piece', scrollY > fin + innerHeight * 0.5)
-    bouton.classList.toggle('cache', scrollY > derniere.offsetTop + innerHeight * 0.5)
+    const enPiece = scrollY > fin + innerHeight * 0.5
+    bouton.classList.toggle('en-piece', enPiece)
+    bouton.classList.toggle('cache', enPiece && scrollY > derniere.offsetTop + innerHeight * 0.5)
   }
   addEventListener('scroll', placer, { passive: true })
   placer()

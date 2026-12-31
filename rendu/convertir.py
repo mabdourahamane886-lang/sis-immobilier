@@ -2,7 +2,7 @@
 import glob, os, sys
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 src = sys.argv[1]
 dst = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'public', 'rendus')
@@ -23,14 +23,12 @@ def ecrire(im, nom, q):
 
 
 def sequence(t):
-    f, nom, ext, q = t
-    n = int(os.path.basename(f)[:-4])
-    if ext == '.webp':              # version allégée : un rendu sur deux
-        if n % 2:
-            return
-        n //= 2
-    im, cible = etalonner(f), os.path.join(dst, nom, '%03d%s' % (n, ext))
-    im.save(cible, quality=q, **({'speed': 5} if ext == '.avif' else {'method': 6}))
+    """Deux versions de chaque image : « net » (taille du rendu) et « leger » (960 px de grand côté)."""
+    f, nom = t
+    im, fichier = etalonner(f), os.path.basename(f)[:-4] + '.webp'
+    im.filter(ImageFilter.UnsharpMask(1.2, 55, 2)).save(os.path.join(dst, nom, 'net', fichier), quality=80, method=4)
+    e = 960 / max(im.size)
+    im.resize((round(im.width * e), round(im.height * e)), Image.LANCZOS).filter(ImageFilter.UnsharpMask(1, 45, 2)).save(os.path.join(dst, nom, 'leger', fichier), quality=58, method=6)
 
 
 def fixe(f):
@@ -39,11 +37,11 @@ def fixe(f):
 
 
 if __name__ == '__main__':
-    # seqL/seqP : rendus d'origine (WebP) ; fluL/fluP : séquence complétée par fluidifier.py (AVIF)
-    taches = [(f, nom, ext, q) for d, nom, ext, q in (('seqL', 'paysage', '.webp', 66), ('seqP', 'portrait', '.webp', 66), ('fluL', 'paysage', '.avif', 43), ('fluP', 'portrait', '.avif', 43))
-              for f in sorted(glob.glob('%s/%s/*.png' % (src, d)))]
+    # fluL/fluP : séquence complétée par fluidifier.py
+    taches = [(f, nom) for d, nom in (('fluL', 'paysage'), ('fluP', 'portrait')) for f in sorted(glob.glob('%s/%s/*.png' % (src, d)))]
     for nom in ('paysage', 'portrait'):
-        os.makedirs(os.path.join(dst, nom), exist_ok=True)
+        for version in ('net', 'leger'):
+            os.makedirs(os.path.join(dst, nom, version), exist_ok=True)
     with ProcessPoolExecutor(3) as ex:
         list(ex.map(sequence, taches))
         list(ex.map(fixe, sorted(glob.glob('%s/fixes/*.png' % src))))

@@ -1,21 +1,14 @@
+import { Sequence } from './sequence.js'
+
 // Le défilement pilote la séquence d'images du chantier (rendus Blender, voir /rendu).
 const FIN_PLAN = 0.085          // part du défilement consacrée au plan
 const FONDU = 0.03
+// Chaque image existe en deux WebP : « leger » (960 px de grand côté) et « net ». Voir rendu/convertir.py.
 const SEQUENCES = {
-  paysage: { dossier: '/rendus/paysage', n: 385 },
-  portrait: { dossier: '/rendus/portrait', n: 289 },
+  paysage: { dossier: '/rendus/paysage', n: 385, l: 1280, h: 720, debitNet: 480 },
+  portrait: { dossier: '/rendus/portrait', n: 289, l: 648, h: 1152, debitNet: 230 },
 }
-// Sans AVIF, en économie de données ou en connexion lente, on ne charge qu'une image sur 4.
-const ALLEGE = 4
-const VERSION = 2               // à augmenter quand les images changent : elles restent 30 jours en cache
 const RENDU = 2                 // une image sur 2 est un vrai rendu, net ; l'autre est calculée (rendu/fluidifier.py)
-const AVIF = 'data:image/avif;base64,AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUIAAADrbWV0YQAAAAAAAAAhaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAAAAAAAOcGl0bQAAAAAAAQAAAB5pbG9jAAAAAEQAAAEAAQAAAAEAAAETAAAAIQAAAChpaW5mAAAAAAABAAAAGmluZmUCAAAAAAEAAGF2MDFDb2xvcgAAAABqaXBycAAAAEtpcGNvAAAAFGlzcGUAAAAAAAAAAgAAAAIAAAAQcGl4aQAAAAADCAgIAAAADGF2MUOBAAwAAAAAE2NvbHJuY2x4AAEADQAGgAAAABdpcG1hAAAAAAAAAAEAAQQBAoMEAAAAKW1kYXQSAAoIGAA2iAhoNCAyExxHh4Xd0000wsAAAJA1jjx+h5A='
-const avif = new Promise(r => {
-  const i = new Image()
-  i.onload = () => r(i.width > 0)
-  i.onerror = () => r(false)
-  i.src = AVIF
-})
 // Bornes des étapes 2 à 11 sur la séquence ; elles suivent Villa.etat() dans rendu/villa.py.
 const BORNES = [0, 0.1, 0.185, 0.32, 0.415, 0.505, 0.585, 0.705, 0.815, 0.935, 1.05]
 
@@ -29,46 +22,6 @@ function degres(p) {
   return Math.round(360 * (0.88 * t + 0.12 * t * t * (3 - 2 * t)))
 }
 
-class Sequence {
-  constructor({ dossier, n }, surImage) {
-    this.n = n
-    this.images = Array(n)
-    this.prets = 0
-    this.source = (i, ext) => `${dossier}/${String(ext === 'avif' ? i : i / ALLEGE).padStart(3, '0')}.${ext}?v=${VERSION}`
-    this.surImage = surImage
-    // Du plus grossier au plus fin : le site est utilisable avant la fin du chargement.
-    const vus = new Set()
-    this.file = []
-    const lent = navigator.connection?.saveData || /2g|3g/.test(navigator.connection?.effectiveType)
-    const pasMin = lent ? ALLEGE : 1
-    for (let pas = 32; pas >= pasMin; pas /= 2) {
-      for (let i = 0; i < n; i += pas) if (!vus.has(i)) { vus.add(i); this.file.push(i) }
-      if (!vus.has(n - 1)) { vus.add(n - 1); this.file.push(n - 1) }
-    }
-  }
-
-  async charger(paralleles = 6) {
-    const ext = await avif ? 'avif' : 'webp'
-    if (ext === 'webp') this.file = this.file.filter(i => i % ALLEGE === 0)
-    const suivante = () => {
-      if (this.arret || !this.file.length) return
-      const i = this.file.shift()
-      const img = new Image()
-      img.onload = () => { this.images[i] = img; this.prets++; this.surImage(i); suivante() }
-      img.onerror = suivante
-      img.src = this.source(i, ext)
-    }
-    for (let k = 0; k < paralleles; k++) suivante()
-  }
-
-  proche(i) {
-    for (let d = 0; d < this.n; d++) {
-      if (this.images[i - d]) return this.images[i - d]
-      if (this.images[i + d]) return this.images[i + d]
-    }
-  }
-}
-
 export function monterChantier(section) {
   const scene = section.querySelector('.scene')
   const canvas = section.querySelector('canvas')
@@ -77,24 +30,29 @@ export function monterChantier(section) {
   const legendes = [...section.querySelectorAll('.legende')]
   const tour = section.querySelector('.tour span')
   const arc = section.querySelector('.arc')
-  let seq, format, courant = 0, cible = 0, boucle = 0, dernier = 0
+  let seq, format, courant = 0, cible = 0, boucle = 0, dernier = 0, peint = '', avanceVue, tourVu, couvert, haut = 0, course = 1
 
   const lireCible = () => {
-    const r = section.getBoundingClientRect()
-    cible = borne(-r.top / (r.height - scene.offsetHeight))
+    cible = borne((scrollY - haut) / course)
   }
 
   function dimensionner() {
     const l = scene.offsetWidth, h = scene.offsetHeight
     const nouveau = l / h <= 0.8 ? 'portrait' : 'paysage'
-    const dpr = Math.min(devicePixelRatio || 1, 2)
+    // Inutile de peindre plus de points que l'image n'en contient : c'est ce qui coûte sur un petit téléphone.
+    const { l: li, h: hi } = SEQUENCES[nouveau]
+    const dpr = Math.min(devicePixelRatio || 1, 2, Math.max(1, Math.min(li / l, hi / h)))
     canvas.width = Math.round(l * dpr)
     canvas.height = Math.round(h * dpr)
+    peint = ''
+    // Mesuré ici seulement : le lire à chaque trame forcerait une remise en page.
+    haut = section.getBoundingClientRect().top + scrollY
+    course = section.offsetHeight - h
     if (nouveau !== format) {
-      if (seq) seq.arret = true
+      seq?.arreter()
       format = nouveau
-      seq = new Sequence(SEQUENCES[format], () => dessiner())
-      const lancer = seq.charger.bind(seq, 6)
+      seq = new Sequence(SEQUENCES[format], () => { if (!boucle) dessiner() })
+      const lancer = seq.demarrer.bind(seq)
       if (document.readyState === 'complete') lancer()
       else addEventListener('load', lancer, { once: true })
     }
@@ -103,8 +61,8 @@ export function monterChantier(section) {
   }
 
   function poser(img, alpha) {
-    const e = Math.max(canvas.width / img.naturalWidth, canvas.height / img.naturalHeight)
-    const l = img.naturalWidth * e, h = img.naturalHeight * e
+    const e = Math.max(canvas.width / img.width, canvas.height / img.height)
+    const l = img.width * e, h = img.height * e
     ctx.globalAlpha = alpha
     ctx.drawImage(img, (canvas.width - l) / 2, (canvas.height - h) * 0.55, l, h)
   }
@@ -114,22 +72,27 @@ export function monterChantier(section) {
     const x = p * (seq.n - 1)
     // En mouvement on fond deux images voisines ; à l'arrêt on affiche un vrai rendu, net.
     const bouge = Math.abs(cible - courant) > 0.0004
-    let i = bouge ? Math.floor(x) : Math.round(x / RENDU) * RENDU
-    // Séquence incomplète : on part de la dernière image disponible avant i.
-    for (let d = 1; bouge && d < ALLEGE && !seq.images[i]; d++) if (seq.images[Math.floor(x) - d]) i = Math.floor(x) - d
-    const a = seq.proche(i)
-    if (a) {
-      poser(a, 1)
-      let pas = 1
-      while (pas < ALLEGE && !seq.images[i + pas]) pas++
-      const b = seq.images[i + pas]
-      if (bouge && b && a === seq.images[i] && x - i > 0.02) poser(b, Math.min(1, (x - i) / pas))
+    seq.viser(x, bouge ? null : Math.min(seq.n - 1, Math.round(x / RENDU) * RENDU))
+    const { a, b, alpha } = bouge ? seq.autour(x) : { a: seq.arretSur() }
+    const cle = a ? `${a.cle}|${b?.cle}|${b ? alpha.toFixed(3) : ''}` : ''
+    if (a && cle !== peint) {
+      peint = cle
+      poser(a.image, 1)
+      if (b) poser(b.image, alpha)
     }
     const visible = a ? rampe(courant, FIN_PLAN - FONDU, FIN_PLAN) : 0
-    canvas.style.opacity = visible
+    if (canvas.style.opacity !== String(visible)) canvas.style.opacity = visible
     const avance = rampe(courant, 0, FIN_PLAN)
-    plans[1].style.opacity = rampe(avance, 0.15, 0.6)
-    plans.forEach(e => { e.style.transform = `scale(${1 + avance * 0.14})` })
+    if (avance !== avanceVue) {
+      avanceVue = avance
+      plans[1].style.opacity = rampe(avance, 0.15, 0.6)
+      plans.forEach(e => { e.style.transform = `scale(${1 + avance * 0.14})` })
+    }
+    // Recouvert par la séquence, le plan n'a plus à être composé.
+    if (couvert !== (visible === 1)) {
+      couvert = visible === 1
+      plans.forEach(e => { e.style.visibility = couvert ? 'hidden' : 'visible' })
+    }
     habiller(p)
   }
 
@@ -141,6 +104,8 @@ export function monterChantier(section) {
         const a = BORNES[i - 1], b = BORNES[i]
         o = courant < FIN_PLAN ? 0 : Math.min(i === 1 ? 1 : rampe(p, a, a + 0.018), 1 - rampe(p, b - 0.016, b))
       }
+      if (el.vue === o) return
+      el.vue = o
       el.style.opacity = o
       el.style.transform = `translateY(${(1 - o) * 14}px)`
       el.style.visibility = o ? 'visible' : 'hidden'
@@ -148,7 +113,10 @@ export function monterChantier(section) {
       if (o < 0.5) el.setAttribute('aria-hidden', 'true')
     })
     const d = degres(p)
-    tour.textContent = courant < FIN_PLAN ? 'Le plan' : d ? `${d}° autour du chantier` : 'Implantation'
+    const texte = courant < FIN_PLAN ? 'Le plan' : d ? `${d}° autour du chantier` : 'Implantation'
+    if (texte === tourVu) return
+    tourVu = texte
+    tour.textContent = texte
     arc.style.strokeDashoffset = 100 - d / 3.6
   }
 
@@ -174,6 +142,6 @@ export function monterChantier(section) {
     /** Assez d'images pour une lecture fluide. */
     pret: () => seq.prets,
     /** Défilement (en pixels) entre le plan et la villa terminée. */
-    bornes: () => [section.offsetTop, section.offsetTop + section.offsetHeight - scene.offsetHeight],
+    bornes: () => [haut, haut + course],
   }
 }
