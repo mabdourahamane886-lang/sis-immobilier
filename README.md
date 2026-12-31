@@ -18,8 +18,9 @@ npm run dev
 - `index.html`, `a-propos.html`, `services.html`, `biens.html`, `contact.html` : une page HTML par adresse.
 - `gabarits/` : en-tête, menu, pied de page et appel final, insérés par `vite.config.js`.
 - `src/chantier.js` : séquence du chantier, pilotée par le défilement. `src/pieces.js` : pièces configurables, dont les ambiances changent seules jusqu'au premier choix.
+- `src/sequence.js` : charge la séquence selon le débit mesuré et la puissance du téléphone (une image légère sur 4, puis toutes, puis les nettes), autour de la position du visiteur, et ne garde décodées que les images proches. Augmenter `VERSION` quand les images changent.
 - `src/visite.js` : visite guidée automatique, du plan à la cour. Elle cède au défilement du visiteur puis reprend, et s'arrête au clavier ou dès qu'une pièce est personnalisée. Les durées sont en tête de fichier (et `CADENCE` dans `pieces.js`).
-- `public/rendus/` : images générées. `paysage/` et `portrait/` contiennent la séquence du chantier : les vrais rendus en WebP (navigateurs anciens, connexions lentes) et la séquence complétée en AVIF.
+- `public/rendus/` : images générées. `paysage/` et `portrait/` contiennent la séquence du chantier en WebP, en deux versions : `leger/` (960 px) et `net/`.
 - `rendu/` : scènes Blender qui fabriquent ces images.
 - `backend/` : API Express de base, non utilisée par le site.
 
